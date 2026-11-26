@@ -61,7 +61,7 @@ Compact tiles (first section on the page), each a link to its module: **This Wee
 
 ### 3. Ledgers (`/app/monthly`)
 
-The page is titled **Ledgers** and has two tabs (same `.account-tabs` pattern as /debts, local state, no URL param): **Ledger** (default — the full transaction ledger described below) and **1k Weekly** (§3.0.1). The shell — heading + tab strip — lives in `LedgerTabs.tsx`; each tab renders its own content component.
+The page is titled **Ledgers** and has three tabs (same `.account-tabs` pattern as /debts, local state, no URL param): **Ledger** (default — the full transaction ledger described below), **1k Weekly**, and **Christmas**. The shell — heading + tab strip — lives in `LedgerTabs.tsx`; each tab renders its own content component.
 
 #### Ledger tab
 
@@ -150,6 +150,12 @@ Rows are of two kinds, merged into one list:
 - **Top-ups** — each `weekly_budget_adjustments` row for the week, dated the week's Friday, described "1K allowance top-up", with the week's opening allowance (`$1,000 + top-ups`) in the balance column. Sorted to the **bottom**, since a top-up applies flat from the week's start rather than at a position in the running order. These are the **only editable rows on the tab** (admin): the ✎ opens a modal to correct the amount or move it to another week.
 
 **Selection** — checkboxes on both row kinds feed the Checkboxes Total card; selection survives changing weeks (the card's Clear resets it). There are **no bulk actions** on this tab.
+
+#### Christmas tab
+
+One calendar year's `XMAS` ledger rows against an editable yearly Christmas budget (`christmas_budgets`; a year with no row reads $0 — 2026 seeded at $2,400). **Year picker** (`.filter-chip` single-select: years with XMAS rows or a budget, plus the current year; defaults to the current year). **Cards:** **{year} Christmas Remaining** = budget + Σ that year's XMAS amounts (debits lower it, credits raise it; red when negative), "of $X budget" beneath, admin ✎ opens a budget modal (cash-register entry); plus the shared Checkboxes Total card. **Columns:** select · Date · Posted · Description · Amount · Budget · **Transferred from Savings?** (two-line header; per-row checkbox stored in `transactions.transferred_from_savings`, admin toggles it in place; tracker only — no balance impact) · Notes (notes/check # icons). Rows are otherwise read-only (edit on the Ledger tab).
+
+**API:** `GET /api/christmas?year=YYYY&tz=IANA` → `{ year, current_year, years, budget, spent, remaining, transactions }` · `PUT /api/christmas/budget` `{ year, amount }` (upsert, admin) · `PUT /api/christmas/[id]/transferred` `{ value }` (XMAS rows only, admin).
 
 ### 3.1 Budget (`/app/budget`)
 
@@ -508,7 +514,8 @@ users               id, email, password_hash, role (admin|partner_admin|partner|
 user_profiles       id, user_id (FK), first_name, last_name, date_of_birth, phone, address_line1, address_line2, city, state, postal_code, country, avatar_url (nullable), created_at, updated_at
 plaid_items         id, user_id (FK), access_token, item_id (unique), institution_name, created_at, updated_at
 accounts            id, user_id (FK), name, institution, type (checking|savings|investment|brokerage|retirement|real_estate|credit_card|mortgage|car_loan|student_loan|other_debt), balance, currency, plaid_account_id (nullable, unique), plaid_item_id (FK nullable), last_synced_at, created_at, updated_at
-transactions        id, user_id (FK), account_id (FK nullable), plaid_transaction_id (nullable, unique), is_manual, seq (bigint, ledger order), amount, type (income|expense), category, description, check_number (nullable), date, is_posted, budget_flagged (bool — in the weekly budget; kept = budget_account IS NOT NULL), budget_account (nullable — bank|chase_cc|boa_cc; null = N/A), balance (running checkbook balance), notes, budget_item_id (FK budget_items nullable — set when posted via Budget "Add to Ledger"), created_at, updated_at
+transactions        id, user_id (FK), account_id (FK nullable), plaid_transaction_id (nullable, unique), is_manual, seq (bigint, ledger order), amount, type (income|expense), category, description, check_number (nullable), date, is_posted, budget_flagged (bool — in the weekly budget; kept = budget_account IS NOT NULL), budget_account (nullable — bank|chase_cc|boa_cc; null = N/A), balance (running checkbook balance), notes, transferred_from_savings (bool — Christmas tab tracker), budget_item_id (FK budget_items nullable — set when posted via Budget "Add to Ledger"), created_at, updated_at
+christmas_budgets   id, user_id (FK), year (int), amount (numeric) — UNIQUE (user_id, year)
 weekly_budget_adjustments id, user_id (FK), week_start (date — Friday that starts the Fri→Thu week), amount (numeric, signed — raises/lowers that week's 1K allowance), created_at, updated_at
 budget_items        id, user_id (FK), description, due_date (text, day-of-month "1"–"31"), pay_type (autopay|manual), duration (annual|monthly|biweekly|weekly), amount (native-cadence price), category (text, nullable — free-form budget taxonomy), sort_order (int — persisted manual drag order), archived_at (nullable, soft-archive), created_at, updated_at
 debt_accounts       id, user_id (FK), name, category (text, nullable — free-form debt taxonomy), term (short|long), paid_with (nullable — bank|chase_cc|boa_cc; null = N/A; always null when term='long', enforced by the API), sort_order (int — persisted manual drag order), paid_at (nullable — set = Paid Off tab), created_at, updated_at
@@ -560,7 +567,7 @@ contacts            id, name, role, firm, phone, email, notes, created_at, updat
 /contingency/vault/[category]
 /contingency/print
 
-/monthly                     (sidebar "Financials" > "Ledger"; page title "Ledgers", tabs: Ledger | 1k Weekly)
+/monthly                     (sidebar "Financials" > "Ledger"; page title "Ledgers", tabs: Ledger | 1k Weekly | Christmas)
 /budget                      (Financials > "Budget" — line-item budget table)
 /debts                       (Financials > "Debts" — Short Term / Long Term / Paid Off ledger)
 /subscriptions               (Financials > "Subscriptions" — Active / Cancelled ledger)

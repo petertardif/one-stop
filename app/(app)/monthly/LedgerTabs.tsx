@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { MonthlyLedger } from './MonthlyLedger'
 import { Weekly1K } from './Weekly1K'
+import { Christmas } from './Christmas'
 
 interface Account {
   id: string
@@ -11,7 +12,7 @@ interface Account {
   type: string
 }
 
-type Tab = 'ledger' | 'weekly'
+type Tab = 'ledger' | 'weekly' | 'christmas'
 
 // Page shell for /monthly: the "Ledgers" heading and the two tabs. Ledger is the full
 // transaction ledger (the original page); 1k Weekly narrows to one Fri->Thu week's
@@ -37,11 +38,12 @@ export function LedgerTabs({
       <div className="account-tabs debts-tabs">
         <button className={tab === 'ledger' ? 'active' : ''} onClick={() => setTab('ledger')}>Ledger</button>
         <button className={tab === 'weekly' ? 'active' : ''} onClick={() => setTab('weekly')}>1k Weekly</button>
+        <button className={tab === 'christmas' ? 'active' : ''} onClick={() => setTab('christmas')}>Christmas</button>
       </div>
 
-      {tab === 'ledger'
-        ? <MonthlyLedger accounts={accounts} initialPeriod={initialPeriod} />
-        : <Weekly1K role={role} />}
+      {tab === 'ledger' && <MonthlyLedger accounts={accounts} initialPeriod={initialPeriod} />}
+      {tab === 'weekly' && <Weekly1K role={role} />}
+      {tab === 'christmas' && <Christmas role={role} />}
     </div>
   )
 }
