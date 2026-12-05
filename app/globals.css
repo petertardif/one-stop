@@ -4145,5 +4145,8 @@ button.meal-chip { cursor: pointer; }
 .gift-picker__error { margin: 0; font-size: 0.75rem; }
 .record-field .gift-picker__list { flex-direction: row; flex-wrap: wrap; gap: 6px 14px; }
 .gift-blur { filter: blur(6px); user-select: none; pointer-events: none; }
-.gift-eye { display: inline-grid; place-items: center; }
+/* Fixed size: in a shrink-to-fit (.col-narrow) cell the global svg max-width:100%
+   otherwise collapses the icon to 0 width. */
+.gift-eye { display: inline-grid; place-items: center; width: 26px; height: 26px; }
+.gift-eye svg { max-width: none; flex: none; }
 .gift-eye--locked { color: var(--text-subtle); }
