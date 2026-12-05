@@ -41,7 +41,7 @@ export function LedgerTabs({
         <button className={tab === 'christmas' ? 'active' : ''} onClick={() => setTab('christmas')}>Christmas</button>
       </div>
 
-      {tab === 'ledger' && <MonthlyLedger accounts={accounts} initialPeriod={initialPeriod} />}
+      {tab === 'ledger' && <MonthlyLedger accounts={accounts} initialPeriod={initialPeriod} role={role} />}
       {tab === 'weekly' && <Weekly1K role={role} />}
       {tab === 'christmas' && <Christmas role={role} />}
     </div>

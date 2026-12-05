@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { resolveTimeZone } from '@/lib/timezone'
+import { giftBlurredSql, giftForcedSql, giftRecipientIdsSql } from '@/lib/gifts'
 
 // GET /api/christmas?year=YYYY&tz=IANA — one calendar year's XMAS ledger rows against
 // that year's Christmas budget. Remaining = budget + SUM(amounts) (debits are negative).
@@ -32,12 +33,15 @@ export async function GET(req: NextRequest) {
   const years = yearsRes.rows.map((r) => r.y).sort((a, b) => b - a)
 
   const tx = await query(
-    `SELECT id, amount, description, to_char(date, 'YYYY-MM-DD') AS date, is_posted,
-            budget_account, notes, check_number, transferred_from_savings
-     FROM transactions
-     WHERE user_id = $1 AND category = 'XMAS'
-       AND date >= make_date($2, 1, 1) AND date < make_date($2 + 1, 1, 1)
-     ORDER BY seq DESC NULLS LAST, date DESC, created_at DESC`,
+    `SELECT t.id, t.amount, t.description, to_char(t.date, 'YYYY-MM-DD') AS date, t.is_posted,
+            t.notes, t.check_number, t.transferred_from_savings,
+            ${giftRecipientIdsSql('t')} AS recipient_ids,
+            ${giftForcedSql('t', '$1')} AS forced_blur,
+            ${giftBlurredSql('t', '$1')} AS my_blur
+     FROM transactions t
+     WHERE t.user_id = $1 AND t.category = 'XMAS'
+       AND t.date >= make_date($2, 1, 1) AND t.date < make_date($2 + 1, 1, 1)
+     ORDER BY t.seq DESC NULLS LAST, t.date DESC, t.created_at DESC`,
     [uid, year])
 
   const b = await query<{ amount: string }>(

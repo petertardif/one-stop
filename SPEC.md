@@ -153,9 +153,13 @@ Rows are of two kinds, merged into one list:
 
 #### Christmas tab
 
-One calendar year's `XMAS` ledger rows against an editable yearly Christmas budget (`christmas_budgets`; a year with no row reads $0 — 2026 seeded at $2,400). **Year picker** (`.filter-chip` single-select: years with XMAS rows or a budget, plus the current year; defaults to the current year). **Cards:** **{year} Christmas Remaining** = budget + Σ that year's XMAS amounts (debits lower it, credits raise it; red when negative), "of $X budget" beneath, admin ✎ opens a budget modal (cash-register entry); plus the shared Checkboxes Total card. **Columns:** select · Date · Posted · Description · Amount · Budget · **Transferred from Savings?** (two-line header; per-row checkbox stored in `transactions.transferred_from_savings`, admin toggles it in place; tracker only — no balance impact) · Notes (notes/check # icons). Rows are otherwise read-only (edit on the Ledger tab).
+One calendar year's `XMAS` ledger rows against an editable yearly Christmas budget (`christmas_budgets`; a year with no row reads $0 — 2026 seeded at $2,400). **Year picker** (`.filter-chip` single-select: years with XMAS rows or a budget, plus the current year; defaults to the current year). **Cards:** **{year} Christmas Remaining** = budget + Σ that year's XMAS amounts (debits lower it, credits raise it; red when negative), "of $X budget" beneath, admin ✎ opens a budget modal (cash-register entry); plus the shared Checkboxes Total card. **Columns:** select · **eye** · Date · Posted · **Gift For** · Description · Amount · **Transferred from Savings?** (two-line header; per-row checkbox stored in `transactions.transferred_from_savings`, admin toggles it in place; tracker only — no balance impact) · Notes (notes/check # icons). Date/Posted/eye/Transferred are shrink-to-content (`.col-narrow`). No Budget column. Rows are otherwise read-only (edit on the Ledger tab).
 
-**API:** `GET /api/christmas?year=YYYY&tz=IANA` → `{ year, current_year, years, budget, spent, remaining, transactions }` · `PUT /api/christmas/budget` `{ year, amount }` (upsert, admin) · `PUT /api/christmas/[id]/transferred` `{ value }` (XMAS rows only, admin).
+**Gift For** — multi-select colored pills (`gift_recipients`: name + hex color; seeded Peter, Melissa, Lennox, Tanner, Stella, Pets, Grammy, Papa, Tardif Grandparents, Weil Cousin, Tardif Cousin). Pill text is white or dark gray (`#1F2937`), whichever has the higher WCAG contrast against the background (`pillTextColor` in `lib/gifts.ts`). **Parents** (admin, partner_admin) click the cell to open a popover: a checkbox per name (saves immediately), a color swatch per name to recolor it everywhere, and a type-in box + color picker to add a new name (auto-selected). The Ledger add/edit modal shows the same **Gift For** picker when Category = `XMAS`; moving a row off XMAS clears its Gift For.
+
+**Eye (blur)** — per person (`transaction_blurs`): toggling blurs that row's Description and Amount for that viewer only, remembered across sessions. If the viewer's profile **first name** matches one of the row's Gift For names (case-insensitive), the row is **always** blurred for them and the eye shows a lock (the API refuses unblurring). The same blur applies to that viewer's rows on the **Ledger tab** (`gift_hidden`). Blur is visual (CSS); the Balance columns and totals are not masked.
+
+**API:** `GET /api/christmas?year=YYYY&tz=IANA` → `{ year, current_year, years, budget, spent, remaining, transactions }` (each row carries `recipient_ids`, `forced_blur`, `my_blur`) · `PUT /api/christmas/budget` `{ year, amount }` (upsert, admin) · `PUT /api/christmas/[id]/transferred` `{ value }` (XMAS rows only, admin) · `GET/POST /api/christmas/recipients` (POST parents) · `PUT /api/christmas/recipients/[id]` `{ color }` (parents) · `PUT /api/christmas/[id]/recipients` `{ recipient_ids }` (parents; non-empty only on XMAS rows) · `PUT /api/christmas/[id]/blur` `{ value }` (viewer's own; 403 when it's a gift for them). `GET /api/transactions` rows also carry `gift_recipient_ids` and `gift_hidden`.
 
 ### 3.1 Budget (`/app/budget`)
 
@@ -439,7 +443,29 @@ A log of stocks the user has researched and consciously passed on, so they are n
 
 ---
 
-### 5. Contingency Plan (`/app/contingency`)
+### 5. Everyday Living (`/app/meals`)
+
+Sidebar group **Everyday Living** (between Investing and Contingency Plan), visible to **every role**. Sub-links: **Meals**.
+
+#### Meals (`/meals`)
+
+A shared family meal planner. **A meal is its recipe** (one `meals` record). Everyone can add/edit meals, plan the calendar, rate, favorite and use the grocery list; **only parents (admin, partner_admin) can delete a meal** (cascades off the calendar and grocery lists). Page header "Meals — What's cooking this week? 🍽️" with an **Add meal** primary button; three tabs:
+
+- **Weekly Menu** — **Sun→Sat** 7-day calendar with ‹ / › week navigation and **This week**; today is highlighted. Each day shows at most one **Breakfast 🍳 (amber) · Lunch 🥪 (green) · Dinner 🍝 (indigo)** colored chip (title → edit slot, 📖 → recipe, × → clear; dinner shows the cook's initial). Empty slots render nothing — a faint "+ Breakfast" appears only on day hover (always on mobile). Clicking a slot opens the **meal picker** (search, filtered to meals tagged for that slot, 🎲 **Surprise me** = random pick weighted by rating², and for dinner **Who's cooking?**). Meals can also be **dragged** from the table onto a day (desktop): it fills the first empty slot matching the meal's types, or asks which slot when several fit. Below the calendar: the **All meals** table.
+- **Recipes** — the same table plus an ingredient/step count and a View recipe action.
+- **Grocery List** — the selected week's shared checklist: every ingredient line of the meals planned that week, grouped by meal, plus hand-added **Extras**; check items off (strike-through) with a progress bar. Synced on read: planned meals' lines are added; *unchecked* lines whose meal is no longer planned (or no longer lists them) are dropped. Only extras can be removed.
+
+**Meals table columns:** (drag grip on Weekly Menu) · ♥ favorite (per person) · Meal (title → recipe, 🧒 kid-friendly, description) · Type (slot chips; header filter) · Difficulty (Easy/Medium/Hard pill; header filter) · Time to Cook (⚡ Fast / ⏱️ Average / 🐢 Long; header filter) · Family rating (average stars + `avg (count)`) · Your rating (click 1–5 stars; changeable) · Actions (edit; delete for parents). Controls: search, **My favorites**, **Kid-friendly** toggles.
+
+**Add/Edit modal:** Title · Description · Meal types (multi toggle chips, ≥1) · Difficulty · Time to cook · Kid-friendly · Ingredients (one per line) · Steps (one per line). After adding, shows "Saved! View recipe →".
+
+**Recipe page** (`/meals/recipes/[id]`): title, description, chips, family + your rating, favorite, Edit, a tick-off ingredients list (local only) and numbered steps.
+
+**API** (`app/api/meals/`, any signed-in user unless noted): `GET/POST /api/meals` · `GET/PUT/DELETE /api/meals/[id]` (DELETE parents only) · `PUT /api/meals/[id]/rating` `{ stars }` · `PUT /api/meals/[id]/favorite` `{ value }` · `GET /api/meals/plan?week_start=` · `PUT /api/meals/plan` `{ day, slot, meal_id, cook_user_id? }` · `DELETE /api/meals/plan` `{ day, slot }` · `GET /api/meals/family` · `GET/POST /api/meals/groceries` · `PUT/DELETE /api/meals/groceries/[id]`.
+
+---
+
+### 6. Contingency Plan (`/app/contingency`)
 
 A secure, compassionate guide for the partner to follow if the primary user dies. Read-only for Partner and Dependent roles; fully editable by Admin.
 
@@ -515,6 +541,9 @@ user_profiles       id, user_id (FK), first_name, last_name, date_of_birth, phon
 plaid_items         id, user_id (FK), access_token, item_id (unique), institution_name, created_at, updated_at
 accounts            id, user_id (FK), name, institution, type (checking|savings|investment|brokerage|retirement|real_estate|credit_card|mortgage|car_loan|student_loan|other_debt), balance, currency, plaid_account_id (nullable, unique), plaid_item_id (FK nullable), last_synced_at, created_at, updated_at
 transactions        id, user_id (FK), account_id (FK nullable), plaid_transaction_id (nullable, unique), is_manual, seq (bigint, ledger order), amount, type (income|expense), category, description, check_number (nullable), date, is_posted, budget_flagged (bool — in the weekly budget; kept = budget_account IS NOT NULL), budget_account (nullable — bank|chase_cc|boa_cc; null = N/A), balance (running checkbook balance), notes, transferred_from_savings (bool — Christmas tab tracker), budget_item_id (FK budget_items nullable — set when posted via Budget "Add to Ledger"), created_at, updated_at
+gift_recipients     id, name (unique, case-insensitive), color (#RRGGBB), sort_order, created_at
+transaction_gift_recipients transaction_id (FK cascade), recipient_id (FK cascade) — PK both
+transaction_blurs   transaction_id (FK cascade), user_id (FK cascade) — PK both (per-person eye toggle)
 christmas_budgets   id, user_id (FK), year (int), amount (numeric) — UNIQUE (user_id, year)
 weekly_budget_adjustments id, user_id (FK), week_start (date — Friday that starts the Fri→Thu week), amount (numeric, signed — raises/lowers that week's 1K allowance), created_at, updated_at
 budget_items        id, user_id (FK), description, due_date (text, day-of-month "1"–"31"), pay_type (autopay|manual), duration (annual|monthly|biweekly|weekly), amount (native-cadence price), category (text, nullable — free-form budget taxonomy), sort_order (int — persisted manual drag order), archived_at (nullable, soft-archive), created_at, updated_at
@@ -539,6 +568,11 @@ vault_entries       id, category, title, fields (jsonb), last_verified_at, creat
 death_event         id, singleton (bool, UNIQUE — one row), died_at (nullable — set on gate confirm, parent-resettable), confirmed_by (FK users nullable), deceased_user_ids (uuid[] nullable — the parent(s) who passed; validated in the API as role admin|partner_admin), created_at, updated_at
 goodbye_messages    id, author_id (FK users), kind (main|letter|video|audio|gallery|open_when), audience_role (nullable — everyone|partner|dependent|partner_admin), audience_user_id (FK users nullable) [CHECK exactly one audience set], title, body, media_url (external link), release_mode (immediate|offset|date|milestone|recurring_annual), offset_amount (int nullable), offset_unit (days|months|years nullable), release_date (nullable), milestone_label (nullable), sort_order, created_at, updated_at
 goodbye_gallery_images id, message_id (FK goodbye_messages, cascade), image_url, caption (nullable), sort_order, created_at, updated_at
+meals               id, created_by (FK users nullable), title, description, difficulty (easy|medium|hard), cook_time (fast|average|long), meal_types (text[] ⊆ breakfast|lunch|dinner, ≥1), kid_friendly, ingredients (text[]), steps (text[]), created_at, updated_at
+meal_ratings        meal_id (FK cascade), user_id (FK), stars (1–5), updated_at — PK (meal_id, user_id)
+meal_favorites      meal_id (FK cascade), user_id (FK) — PK (meal_id, user_id)
+meal_plan           id, day (date), slot (breakfast|lunch|dinner), meal_id (FK cascade), cook_user_id (FK users nullable — dinner only), created_at, updated_at — UNIQUE (day, slot)
+grocery_items       id, week_start (date — the Sunday), meal_id (FK cascade, nullable — NULL = extra), text, checked, created_at — UNIQUE NULLS NOT DISTINCT (week_start, meal_id, text)
 contacts            id, name, role, firm, phone, email, notes, created_at, updated_at
 ```
 
@@ -559,6 +593,9 @@ contacts            id, name, role, firm, phone, email, notes, created_at, updat
 /investing/watchlist
 /investing/watchlist/[ticker]
 /investing/too-hard
+
+/meals                        (Everyday Living > Meals — Weekly Menu | Recipes | Grocery List; all roles)
+/meals/recipes/[id]           (a meal's recipe page)
 
 /contingency                   (Contingency Plan — sidebar's last group)
 /contingency/messages          ("In Case of Death" — authoring UI + gate (parents) / death gate + delivery stub (recipients))

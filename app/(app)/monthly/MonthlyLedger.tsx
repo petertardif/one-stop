@@ -9,6 +9,8 @@ import { Tooltip } from '@/components/Tooltip'
 import { ColumnFilter, type ColumnFilterOption } from '@/components/ColumnFilter'
 import { BUDGET_ACCOUNTS, BudgetAccountIcon, budgetAccountLabel, type BudgetAccount } from '@/components/BudgetAccount'
 import { CheckboxesTotalCard, useRowSelection } from '@/components/CheckboxesTotal'
+import { canEditGifts } from '@/lib/gifts'
+import { GiftForPicker, saveGiftRecipients } from './GiftFor'
 import { formatMoneyCents, money } from '@/lib/format'
 import { formatWeekRange, userTz, weekStartOf } from './weeks'
 
@@ -119,6 +121,9 @@ interface Transaction {
   notes: string | null
   created_at: string
   updated_at: string
+  gift_recipient_ids: string[]
+  /** XMAS gift hidden from this viewer (a gift for them, or their own eye toggle). */
+  gift_hidden: boolean
 }
 
 // The add/edit modal form. `id` null = adding a new (manual) transaction; set =
@@ -136,12 +141,13 @@ interface TxForm {
   is_posted: boolean
   budget_account: '' | BudgetAccount
   notes: string
+  gift_recipient_ids: string[]
 }
 
 const emptyTx = (): TxForm => ({
   id: null, account_id: '', amount: '', type: 'expense', category: '',
   description: '', check_number: '', date: todayLocal(),
-  is_posted: false, budget_account: 'chase_cc', notes: '',
+  is_posted: false, budget_account: 'chase_cc', notes: '', gift_recipient_ids: [],
 })
 
 // Plaid isn't wired up yet (no account-setup flow), so the ledger's Sync button
@@ -240,7 +246,10 @@ async function fetchTransactions(
   return res.json()
 }
 
-export function MonthlyLedger({ accounts, initialPeriod }: { accounts: Account[]; initialPeriod?: string }) {
+export function MonthlyLedger({
+  accounts, initialPeriod, role,
+}: { accounts: Account[]; initialPeriod?: string; role: string }) {
+  const canGifts = canEditGifts(role)
   const qc = useQueryClient()
   // Open on the ?period=YYYY-MM deep link (e.g. after Budget "Add to Ledger"),
   // otherwise the current month.
@@ -338,15 +347,17 @@ export function MonthlyLedger({ accounts, initialPeriod }: { accounts: Account[]
   })
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> }) => {
+    mutationFn: async ({ id, data, gifts }: { id: string; data: Record<string, unknown>; gifts: string[] | null }) => {
       const res = await fetch(`/api/transactions/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       })
       if (!res.ok) throw new Error('Failed to update transaction')
+      if (gifts) await saveGiftRecipients(id, gifts)
     },
     onSuccess: async () => {
+      qc.invalidateQueries({ queryKey: ['christmas'] })
       await qc.invalidateQueries({ queryKey: ['transactions'] })
       qc.invalidateQueries({ queryKey: ['weekly-budget'] })
       qc.invalidateQueries({ queryKey: ['categories'] })
@@ -366,15 +377,18 @@ export function MonthlyLedger({ accounts, initialPeriod }: { accounts: Account[]
   })
 
   const createMutation = useMutation({
-    mutationFn: async (body: Record<string, unknown>) => {
+    mutationFn: async ({ data, gifts }: { data: Record<string, unknown>; gifts: string[] | null }) => {
       const res = await fetch('/api/transactions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(data),
       })
       if (!res.ok) throw new Error('Failed to create transaction')
+      const { id } = (await res.json()) as { id: string }
+      if (gifts && gifts.length > 0) await saveGiftRecipients(id, gifts)
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['christmas'] })
       qc.invalidateQueries({ queryKey: ['transactions'] })
       qc.invalidateQueries({ queryKey: ['weekly-budget'] })
       qc.invalidateQueries({ queryKey: ['categories'] })
@@ -455,6 +469,7 @@ export function MonthlyLedger({ accounts, initialPeriod }: { accounts: Account[]
       is_posted: tx.is_posted,
       budget_account: tx.budget_account ?? '',
       notes: tx.notes ?? '',
+      gift_recipient_ids: tx.gift_recipient_ids ?? [],
     })
     txDialogRef.current?.showModal()
   }, [])
@@ -473,9 +488,12 @@ export function MonthlyLedger({ accounts, initialPeriod }: { accounts: Account[]
       budget_account: txForm.budget_account || null,
       notes: txForm.notes || null,
     }
-    if (txForm.id === null) createMutation.mutate(body)
-    else updateMutation.mutate({ id: txForm.id, data: body })
-  }, [txForm, createMutation, updateMutation])
+    // Gift For applies to XMAS rows only; moving a row off XMAS clears it. Only parents
+    // may set it, so others leave it untouched (null).
+    const gifts = !canGifts ? null : txForm.category === 'XMAS' ? txForm.gift_recipient_ids : []
+    if (txForm.id === null) createMutation.mutate({ data: body, gifts })
+    else updateMutation.mutate({ id: txForm.id, data: body, gifts })
+  }, [txForm, createMutation, updateMutation, canGifts])
 
   const canSaveTx =
     parseFloat(txForm.amount) > 0 && txForm.category.trim() !== '' && txForm.description.trim() !== ''
@@ -808,8 +826,11 @@ export function MonthlyLedger({ accounts, initialPeriod }: { accounts: Account[]
                   <td>{tx.date.slice(0, 10)}</td>
                   <td className="col-center">{tx.is_posted ? <Check size={14} /> : ''}</td>
                   <td>{tx.category ?? ''}</td>
-                  <td className="desc-col">{tx.description ?? ''}</td>
-                  <td className={`col-center ${isCredit ? 'positive' : 'negative'}`}>
+                  <td className={`desc-col${tx.gift_hidden ? ' gift-blur' : ''}`} aria-hidden={tx.gift_hidden || undefined}>
+                    {tx.description ?? ''}
+                  </td>
+                  <td className={`col-center ${isCredit ? 'positive' : 'negative'}${tx.gift_hidden ? ' gift-blur' : ''}`}
+                    aria-hidden={tx.gift_hidden || undefined}>
                     {isCredit ? '+' : '−'}{Math.abs(amount).toFixed(2)}
                   </td>
                   <td className={`col-center ${(balanceOf(tx) ?? 0) >= 0 ? 'positive' : 'negative'}`}>
@@ -939,6 +960,13 @@ export function MonthlyLedger({ accounts, initialPeriod }: { accounts: Account[]
           <input list="categories-list" placeholder="Category"
             value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value.toUpperCase() })} />
         </ModalField>
+        {txForm.category === 'XMAS' && (
+          <div className="record-field record-field--full">
+            <span>Gift For</span>
+            <GiftForPicker value={txForm.gift_recipient_ids} canEdit={canGifts}
+              onChange={(ids) => setTxForm((f) => ({ ...f, gift_recipient_ids: ids }))} />
+          </div>
+        )}
         <ModalField label="Budget account">
           <select value={txForm.budget_account}
             onChange={(e) => {

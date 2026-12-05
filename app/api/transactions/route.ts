@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { resolveTimeZone } from '@/lib/timezone'
+import { giftBlurredSql, giftForcedSql, giftRecipientIdsSql } from '@/lib/gifts'
 import { COUNTS_TOWARD_WEEKLY, WEEKLY_BUDGET, weekStartExpr } from '@/lib/weeklyBudget'
 
 const createSchema = z.object({
@@ -110,6 +111,8 @@ export async function GET(req: NextRequest) {
     notes: string | null
     created_at: string
     updated_at: string
+    gift_recipient_ids: string[]
+    gift_hidden: boolean
     total_count: string
   }>(
     `WITH adj AS (
@@ -137,6 +140,8 @@ export async function GET(req: NextRequest) {
             l.is_manual, l.amount, l.type, l.category, l.description, l.check_number,
             l.date, l.is_posted, l.budget_flagged, l.budget_account, l.balance, l.seq, l.weekly_balance,
             l.notes, l.created_at, l.updated_at,
+            ${giftRecipientIdsSql('l')} AS gift_recipient_ids,
+            (${giftForcedSql('l', '$1')} OR ${giftBlurredSql('l', '$1')}) AS gift_hidden,
             COUNT(*) OVER() AS total_count
      FROM ledger l
      LEFT JOIN accounts a ON a.id = l.account_id

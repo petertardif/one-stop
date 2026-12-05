@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  Home,
 } from 'lucide-react'
 
 interface NavItem {
@@ -51,6 +52,10 @@ const INVESTING_SUB_ITEMS = [
   { label: 'Too Hard Pile', href: '/investing/too-hard' },
 ]
 
+const EVERYDAY_SUB_ITEMS = [
+  { label: 'Meals', href: '/meals' },
+]
+
 interface SidebarProps {
   role: string
 }
@@ -64,6 +69,10 @@ export function Sidebar({ role }: SidebarProps) {
   )
   const [financialsOpen, setFinancialsOpen] = useState(isFinancialsActive)
   const [investingOpen, setInvestingOpen] = useState(false)
+  const isEverydayActive = EVERYDAY_SUB_ITEMS.some(
+    (s) => pathname === s.href || pathname.startsWith(s.href + '/')
+  )
+  const [everydayOpen, setEverydayOpen] = useState(isEverydayActive)
 
   const contingencySubItems = [
     { label: 'In Case of Death', href: '/contingency/messages' },
@@ -192,6 +201,42 @@ export function Sidebar({ role }: SidebarProps) {
                     <Link
                       href={sub.href}
                       className={`sidebar__sub-item${pathname === sub.href ? ' sidebar__sub-item--active' : ''}`}
+                    >
+                      {sub.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+
+          {/* Everyday Living (whole family) with collapsible sub-menu */}
+          <li>
+            <div className="sidebar__nav-item sidebar__nav-item--expandable">
+              <button
+                className="sidebar__nav-item-main"
+                onClick={() => setEverydayOpen((o) => !o)}
+                title={collapsed ? 'Everyday Living' : undefined}
+              >
+                <span className="sidebar__nav-icon"><Home size={18} /></span>
+                <span className="sidebar__nav-label">Everyday Living</span>
+              </button>
+              <button
+                className={`sidebar__nav-caret${everydayOpen ? ' sidebar__nav-caret--open' : ''}`}
+                onClick={() => setEverydayOpen((o) => !o)}
+                aria-label={everydayOpen ? 'Collapse everyday living menu' : 'Expand everyday living menu'}
+              >
+                <ChevronDown size={14} />
+              </button>
+            </div>
+
+            {everydayOpen && !collapsed && (
+              <ul className="sidebar__sub-nav">
+                {EVERYDAY_SUB_ITEMS.map((sub) => (
+                  <li key={sub.href}>
+                    <Link
+                      href={sub.href}
+                      className={`sidebar__sub-item${pathname === sub.href || pathname.startsWith(sub.href + '/') ? ' sidebar__sub-item--active' : ''}`}
                     >
                       {sub.label}
                     </Link>
