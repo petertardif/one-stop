@@ -47,8 +47,7 @@ export function GiftPills({ ids, all }: { ids: string[]; all: GiftRecipient[] })
 }
 
 /**
- * Multi-select of Gift For names: a checkbox per name (with a recolor swatch for
- * parents), plus a type-in box + color picker to add a new name (auto-selected).
+ * Multi-select of Gift For names: a checkbox per name, plus a type-in box + color picker to add a new name (auto-selected).
  */
 export function GiftForPicker({
   value, onChange, canEdit,
@@ -76,20 +75,11 @@ export function GiftForPicker({
     },
   })
 
-  const recolor = useMutation({
-    mutationFn: async ({ id, color: c }: { id: string; color: string }) => {
-      const res = await fetch(`/api/christmas/recipients/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ color: c }),
-      })
-      if (!res.ok) throw new Error('Could not change color')
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['gift-recipients'] }),
-  })
-
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
-  const onAdd = (e: { preventDefault: () => void }) => { e.preventDefault(); if (name.trim()) add.mutate() }
+  const trimmed = name.trim()
+  const duplicate = trimmed !== '' && all.some((r) => r.name.toLowerCase() === trimmed.toLowerCase())
+  const canAdd = trimmed !== '' && !duplicate && !add.isPending
+  const onAdd = (e: { preventDefault: () => void }) => { e.preventDefault(); if (canAdd) add.mutate() }
 
   return (
     <div className="gift-picker">
@@ -100,10 +90,6 @@ export function GiftForPicker({
               <input type="checkbox" checked={value.includes(r.id)} disabled={!canEdit} onChange={() => toggle(r.id)} />
               <GiftPill r={r} />
             </label>
-            {canEdit && (
-              <input type="color" className="gift-picker__swatch" value={r.color} aria-label={`Color for ${r.name}`}
-                onChange={(e) => recolor.mutate({ id: r.id, color: e.target.value })} />
-            )}
           </li>
         ))}
       </ul>
@@ -113,13 +99,16 @@ export function GiftForPicker({
           <input type="text" placeholder="Add a name…" value={name} maxLength={60}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') onAdd(e) }} />
-          <input type="color" className="gift-picker__swatch" value={color} aria-label="Color for new name"
-            onChange={(e) => setColor(e.target.value)} />
-          <button type="button" onClick={onAdd} disabled={!name.trim() || add.isPending} aria-label="Add name">
-            <Plus size={14} />
+          {trimmed && !duplicate && (
+            <input type="color" className="gift-picker__swatch" value={color} aria-label="Color for new name"
+              onChange={(e) => setColor(e.target.value)} />
+          )}
+          <button type="button" className="gift-picker__add-btn" onClick={onAdd} disabled={!canAdd}>
+            <Plus size={14} /> {add.isPending ? 'Adding…' : 'Add'}
           </button>
         </div>
       )}
+      {duplicate && <p className="negative gift-picker__error">“{trimmed}” is already on the list.</p>}
       {add.isError && <p className="negative gift-picker__error">{add.error.message}</p>}
     </div>
   )

@@ -23,8 +23,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid name' }, { status: 400 })
   }
   const { name, color } = parsed.data
-  const existing = await query(`SELECT id, name, color FROM gift_recipients WHERE lower(name) = lower($1)`, [name])
-  if (existing.rowCount) return NextResponse.json(existing.rows[0])
+  const existing = await query(`SELECT 1 FROM gift_recipients WHERE lower(name) = lower($1)`, [name])
+  if (existing.rowCount) {
+    return NextResponse.json({ error: `"${name}" is already on the list` }, { status: 409 })
+  }
   const res = await query(
     `INSERT INTO gift_recipients (name, color, sort_order)
      VALUES ($1, $2, COALESCE((SELECT MAX(sort_order) FROM gift_recipients), 0) + 1)
