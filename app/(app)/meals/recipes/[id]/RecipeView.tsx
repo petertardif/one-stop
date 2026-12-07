@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { ArrowLeft, Baby, ChefHat, Heart, Pencil, ShoppingCart } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
 import { useMeal, useMealMutations } from '../../useMeals'
 import { StarRating } from '../../StarRating'
@@ -29,7 +29,7 @@ export function RecipeView({ id }: { id: string }) {
 
       <header className="recipe__header">
         <div>
-          <h1>{meal.title}{meal.kid_friendly ? ' 🧒' : ''}</h1>
+          <h1>{meal.title}{meal.kid_friendly && <Baby size={20} className="recipe__kid" aria-label="Kid-friendly" />}</h1>
           {meal.description && <p className="recipe__desc">{meal.description}</p>}
           <div className="meals-chips">
             {meal.meal_types.map((t) => <SlotChip key={t} slot={t} />)}
@@ -39,7 +39,7 @@ export function RecipeView({ id }: { id: string }) {
         </div>
         <div className="ledger-actions">
           <button onClick={() => favorite.mutate({ id: meal.id, value: !meal.is_favorite })}>
-            {meal.is_favorite ? '♥ Favorite' : '♡ Favorite'}
+            <Heart size={14} className={meal.is_favorite ? 'recipe__fav--on' : undefined} /> Favorite
           </button>
           <button onClick={() => editDialog.current?.showModal()}><Pencil size={14} /> Edit</button>
         </div>
@@ -53,7 +53,7 @@ export function RecipeView({ id }: { id: string }) {
 
       <div className="recipe__body">
         <section className="recipe__card">
-          <h2>🛒 Ingredients</h2>
+          <h2><ShoppingCart size={16} /> Ingredients</h2>
           {meal.ingredients.length === 0 ? <p className="meals-empty">No ingredients listed yet.</p> : (
             <ul className="recipe__ingredients">
               {meal.ingredients.map((ing, i) => (
@@ -65,7 +65,7 @@ export function RecipeView({ id }: { id: string }) {
           )}
         </section>
         <section className="recipe__card">
-          <h2>👩‍🍳 Steps</h2>
+          <h2><ChefHat size={16} /> Steps</h2>
           {meal.steps.length === 0 ? <p className="meals-empty">No steps written yet.</p> : (
             <ol className="recipe__steps">{meal.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
           )}

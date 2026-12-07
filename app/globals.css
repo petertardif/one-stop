@@ -2207,6 +2207,11 @@ p, h1, h2, h3, h4, h5, h6 {
   color: var(--color-caution);
 }
 
+.status-badge--sell {
+  background: rgba(168, 68, 46, 0.12);
+  color: var(--color-negative);
+}
+
 .status-badge--hold {
   background: var(--surface-secondary);
   color: var(--text-muted);
@@ -3946,8 +3951,6 @@ p, h1, h2, h3, h4, h5, h6 {
 }
 
 .meals-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-.meals-tagline { margin: 2px 0 0; color: var(--text-secondary); font-size: var(--font-size-sm); }
-.meals-section-title { margin: 28px 0 8px; font-size: 1.1rem; }
 .meals-empty { color: var(--text-secondary); padding: 16px; }
 .meals-page .account-tabs button { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -3965,10 +3968,6 @@ button.meal-chip { cursor: pointer; }
 .meal-chip--selected { box-shadow: 0 0 0 2px var(--surface-primary), 0 0 0 3px currentColor; }
 .meal-type-toggles { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .meals-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-.meal-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
-.meal-pill--easy   { background: #DCFCE7; color: #166534; }
-.meal-pill--medium { background: #FEF3C7; color: #92400E; }
-.meal-pill--hard   { background: #FEE2E2; color: #991B1B; }
 .meal-time { white-space: nowrap; font-size: var(--font-size-sm); }
 
 /* Week navigation */
@@ -4021,21 +4020,25 @@ button.meal-chip { cursor: pointer; }
 .meals-day__cancel { background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 0.75rem; }
 
 /* Table */
-.meals-table-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-.meals-search { min-width: 220px; }
-.meals-toggle { display: inline-flex; align-items: center; gap: 6px; }
-.meals-toggle--on { background: var(--accent); color: var(--accent-text); }
-.meals-hint { font-size: 0.75rem; color: var(--text-secondary); }
 .meals-row--draggable { cursor: grab; }
 .meals-row--draggable:active { cursor: grabbing; }
 .meals-grip { color: var(--text-subtle); width: 20px; }
 .meals-title-cell { min-width: 200px; }
 .meals-title { font-weight: 600; color: var(--text-primary); }
-.meals-kid { margin-left: 4px; }
 .meals-desc { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; max-width: 340px; }
-.meals-heart { background: none; border: none; padding: 2px; cursor: pointer; color: var(--text-subtle); display: inline-grid; place-items: center; }
-.meals-heart:hover { color: var(--meal-heart); transform: scale(1.15); }
-.meals-heart--on { color: var(--meal-heart); }
+.meals-heart:hover:not(:disabled), .meals-heart--on { color: var(--meal-heart); }
+.meals-kid { display: inline-grid; place-items: center; color: var(--text-muted); }
+.meals-kid svg, .meal-icon-label svg, .meal-chip svg { max-width: none; flex: none; }
+.meal-icon-label { display: inline-flex; align-items: center; gap: 4px; }
+.meals-page .ledger-table-wrap { margin-top: var(--spacing-md); }
+.meals-week + .ledger-controls { margin-top: var(--spacing-xl); }
+.meal-picker__title { display: inline-flex; align-items: center; gap: 4px; }
+.meal-picker__fav { color: var(--meal-heart); fill: currentColor; }
+.meal-picker__kid { color: var(--text-muted); }
+.recipe__header h1 { display: inline-flex; align-items: center; gap: 8px; }
+.recipe__kid { color: var(--text-muted); }
+.recipe__fav--on { color: var(--meal-heart); fill: currentColor; }
+.recipe__card h2, .grocery__group h3 { display: inline-flex; align-items: center; gap: 6px; }
 .meals-heart--on svg { fill: currentColor; }
 .meals-avg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .meals-avg__num { font-size: 0.75rem; color: var(--text-secondary); }
@@ -4107,7 +4110,6 @@ button.meal-chip { cursor: pointer; }
   .meals-week { grid-template-columns: minmax(0, 1fr); }
   .meals-day { min-height: 0; }
   .meals-slot-add, .meals-slot__remove { opacity: 1; }
-  .meals-hint { display: none; }
   .recipe__body { grid-template-columns: minmax(0, 1fr); }
 }
 

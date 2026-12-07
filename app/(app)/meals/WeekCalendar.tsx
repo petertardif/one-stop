@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
+import { SlotIcon, SlotLabel } from './MealChips'
 import { Tooltip } from '@/components/Tooltip'
 import { SLOTS, SLOT_META, addDays, parseISODate, toISODate, type Meal, type PlanEntry, type Slot } from '@/lib/meals'
 import { useMealMutations } from './useMeals'
@@ -71,7 +72,7 @@ export function WeekCalendar({
                 {choice.slots.map((s) => (
                   <button key={s} className={`meal-chip meal-chip--${s}`}
                     onClick={() => { setSlot.mutate({ day, slot: s, meal_id: choice.mealId }); setChoice(null) }}>
-                    {SLOT_META[s].emoji} {SLOT_META[s].label}
+                    <SlotLabel slot={s} />
                   </button>
                 ))}
                 <button className="meals-day__cancel" onClick={() => setChoice(null)}>Cancel</button>
@@ -88,7 +89,7 @@ export function WeekCalendar({
               }
               return (
                 <div key={slot} className={`meals-slot meal-chip--${slot}`}>
-                  <span className="meals-slot__emoji" aria-hidden>{SLOT_META[slot].emoji}</span>
+                  <span className="meals-slot__emoji" aria-hidden><SlotIcon slot={slot} /></span>
                   <button className="meals-slot__title" onClick={() => onPick({ day, slot, mealId: entry.meal_id, cookId: entry.cook_user_id })}>
                     {entry.title}
                   </button>
@@ -98,7 +99,7 @@ export function WeekCalendar({
                     </Tooltip>
                   )}
                   <Tooltip text="View recipe">
-                    <Link className="meals-slot__link" href={`/meals/recipes/${entry.meal_id}`} aria-label="View recipe">📖</Link>
+                    <Link className="meals-slot__link" href={`/meals/recipes/${entry.meal_id}`} aria-label="View recipe"><BookOpen size={14} /></Link>
                   </Tooltip>
                   <Tooltip text="Remove from this day">
                     <button className="meals-slot__remove" onClick={() => unplan.mutate({ day, slot })} aria-label="Remove">

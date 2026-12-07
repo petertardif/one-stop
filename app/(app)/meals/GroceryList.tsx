@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus, ShoppingBasket, UtensilsCrossed, X } from 'lucide-react'
 import { Tooltip } from '@/components/Tooltip'
 import { Spinner } from '@/components/Spinner'
 import { useGroceries, type GroceryItem } from './useMeals'
@@ -33,7 +33,7 @@ export function GroceryList({ weekStart, onWeekChange }: { weekStart: string; on
         {items.length > 0 && (
           <div className="grocery__progress">
             <div className="grocery__bar"><div className={`grocery__fill grocery__fill--${Math.round((done / items.length) * 10)}`} /></div>
-            <span>{done} of {items.length} picked up 🛒{done === items.length ? ' All done! 🎉' : ''}</span>
+            <span>{done} of {items.length} picked up{done === items.length ? ' · All done!' : ''}</span>
           </div>
         )}
       </div>
@@ -48,13 +48,13 @@ export function GroceryList({ weekStart, onWeekChange }: { weekStart: string; on
 
       {list.isLoading && <Spinner />}
       {!list.isLoading && items.length === 0 && (
-        <p className="meals-empty">Nothing on the list yet. Plan some meals with ingredients and they’ll show up here! 📝</p>
+        <p className="meals-empty">Nothing on the list yet. Plan some meals with ingredients and they’ll show up here.</p>
       )}
 
       <div className="grocery__groups">
         {Array.from(groups.entries()).map(([title, group]) => (
           <section key={title} className="grocery__group">
-            <h3>{title === 'Extras' ? '🧺 Extras' : `🍽️ ${title}`}</h3>
+            <h3>{title === 'Extras' ? <><ShoppingBasket size={14} /> Extras</> : <><UtensilsCrossed size={14} /> {title}</>}</h3>
             <ul>
               {group.map((i) => (
                 <li key={i.id} className={i.checked ? 'grocery__item grocery__item--checked' : 'grocery__item'}>

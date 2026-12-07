@@ -25,12 +25,15 @@ export function MealsClient({ canDelete }: { canDelete: boolean }) {
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const [editing, setEditing] = useState<Meal | null>(null)
   const [pick, setPick] = useState<PickTarget | null>(null)
-  const [deleting, setDeleting] = useState<Meal | null>(null)
+  const [deleting, setDeleting] = useState<{ meals: Meal[]; done: () => void } | null>(null)
 
   const openAdd = () => { setEditing(null); mealDialog.current?.showModal() }
   const openEdit = (m: Meal) => { setEditing(m); mealDialog.current?.showModal() }
   const openPick = (t: PickTarget) => { setPick(t); pickDialog.current?.showModal() }
-  const openDelete = (m: Meal) => { setDeleting(m); deleteDialog.current?.showModal() }
+  const openDelete = (ms: Meal[], done: () => void) => {
+    if (ms.length === 0) return
+    setDeleting({ meals: ms, done }); deleteDialog.current?.showModal()
+  }
 
   const table = (
     <MealsTable meals={meals} draggable={tab === 'menu'} recipeView={tab === 'recipes'}
@@ -42,7 +45,6 @@ export function MealsClient({ canDelete }: { canDelete: boolean }) {
       <div className="ledger-header meals-header">
         <div>
           <h1>Meals</h1>
-          <p className="meals-tagline">What&apos;s cooking this week? 🍽️</p>
         </div>
         <div className="ledger-actions">
           <button className="primary" onClick={openAdd}><Plus size={14} /> Add meal</button>
@@ -61,7 +63,6 @@ export function MealsClient({ canDelete }: { canDelete: boolean }) {
         <>
           <WeekNav weekStart={weekStart} onChange={setWeekStart} />
           <WeekCalendar weekStart={weekStart} plan={plan} meals={meals} onPick={openPick} />
-          <h2 className="meals-section-title">All meals</h2>
           {table}
         </>
       )}
@@ -73,13 +74,16 @@ export function MealsClient({ canDelete }: { canDelete: boolean }) {
 
       <dialog ref={deleteDialog} className="confirm-dialog">
         <p>
-          Delete <strong>{deleting?.title}</strong>? It will also come off any days it&apos;s planned for
+          Delete {deleting?.meals.length === 1 ? <strong>{deleting.meals[0].title}</strong> : <strong>{deleting?.meals.length} meals</strong>}? They&apos;ll also come off any days they&apos;re planned for
           and out of grocery lists. This can&apos;t be undone.
         </p>
         <div className="dialog-actions">
           <button onClick={() => deleteDialog.current?.close()}>Cancel</button>
           <button className="danger" onClick={() => {
-            if (deleting) remove.mutate(deleting.id)
+            if (deleting) {
+              deleting.meals.forEach((m) => remove.mutate(m.id))
+              deleting.done()
+            }
             deleteDialog.current?.close()
           }}>
             Delete

@@ -4,10 +4,11 @@ import { RefObject, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { RecordModal, ModalField } from '@/components/RecordModal'
 import {
-  COOK_TIMES, COOK_TIME_META, DIFFICULTIES, DIFFICULTY_LABEL, SLOTS, SLOT_META,
+  COOK_TIMES, COOK_TIME_META, DIFFICULTIES, DIFFICULTY_LABEL, SLOTS,
   type CookTime, type Difficulty, type Meal, type Slot,
 } from '@/lib/meals'
 import { useMealMutations } from './useMeals'
+import { SlotLabel } from './MealChips'
 
 const empty = {
   title: '', description: '', difficulty: 'easy' as Difficulty, cook_time: 'average' as CookTime,
@@ -57,14 +58,14 @@ export function MealModal({ dialogRef, meal }: { dialogRef: RefObject<HTMLDialog
   return (
     <RecordModal
       dialogRef={dialogRef}
-      title={meal ? `Edit ${meal.title}` : 'Add a meal 🍽️'}
+      title={meal ? `Edit ${meal.title}` : 'Add a meal'}
       onSave={onSave}
       saving={save.isPending}
       canSave={form.title.trim() !== '' && form.meal_types.length > 0}
     >
       {savedId && (
         <p className="record-field--full meals-saved">
-          Saved! 🎉 <Link href={`/meals/recipes/${savedId}`}>View recipe →</Link> or add another.
+          Saved! <Link href={`/meals/recipes/${savedId}`}>View recipe →</Link> or add another.
         </p>
       )}
       <ModalField label="Title" full>
@@ -82,7 +83,7 @@ export function MealModal({ dialogRef, meal }: { dialogRef: RefObject<HTMLDialog
             <button key={s} type="button"
               className={`meal-chip meal-chip--${s}${form.meal_types.includes(s) ? ' meal-chip--selected' : ' meal-chip--off'}`}
               aria-pressed={form.meal_types.includes(s)} onClick={() => toggleType(s)}>
-              {SLOT_META[s].emoji} {SLOT_META[s].label}
+              <SlotLabel slot={s} />
             </button>
           ))}
         </div>
@@ -94,13 +95,13 @@ export function MealModal({ dialogRef, meal }: { dialogRef: RefObject<HTMLDialog
       </ModalField>
       <ModalField label="Time to cook">
         <select value={form.cook_time} onChange={(e) => setForm({ ...form, cook_time: e.target.value as CookTime })}>
-          {COOK_TIMES.map((t) => <option key={t} value={t}>{COOK_TIME_META[t].emoji} {COOK_TIME_META[t].label}</option>)}
+          {COOK_TIMES.map((t) => <option key={t} value={t}>{COOK_TIME_META[t].label}</option>)}
         </select>
       </ModalField>
       <label className="record-field record-field--full meals-checkbox">
         <input type="checkbox" checked={form.kid_friendly}
           onChange={(e) => setForm({ ...form, kid_friendly: e.target.checked })} />
-        🧒 Kid-friendly
+        Kid-friendly
       </label>
       <ModalField label="Ingredients (one per line)" full>
         <textarea rows={5} value={form.ingredients} placeholder={'1 lb ground beef\n8 taco shells'}

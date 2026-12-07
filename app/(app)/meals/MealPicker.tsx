@@ -1,7 +1,7 @@
 'use client'
 
 import { RefObject, useEffect, useMemo, useState } from 'react'
-import { Dices } from 'lucide-react'
+import { Baby, Dices, Heart } from 'lucide-react'
 import { RecordModal, ModalField } from '@/components/RecordModal'
 import { SLOT_META, parseISODate, type Meal, type Slot } from '@/lib/meals'
 import { useFamily, useMealMutations } from './useMeals'
@@ -54,7 +54,7 @@ export function MealPicker({
   return (
     <RecordModal
       dialogRef={dialogRef}
-      title={`${SLOT_META[target.slot].emoji} ${SLOT_META[target.slot].label} · ${dayLabel}`}
+      title={`${SLOT_META[target.slot].label} · ${dayLabel}`}
       onSave={onSave}
       saving={plan.isPending}
       canSave={chosen !== null}
@@ -71,7 +71,7 @@ export function MealPicker({
             <button type="button" role="option" aria-selected={chosen === m.id}
               className={`meal-picker__item${chosen === m.id ? ' meal-picker__item--chosen' : ''}`}
               onClick={() => setChosen(m.id)}>
-              <span className="meal-picker__title">{m.is_favorite ? '♥ ' : ''}{m.title}{m.kid_friendly ? ' 🧒' : ''}</span>
+              <span className="meal-picker__title">{m.is_favorite && <Heart size={13} className="meal-picker__fav" />}{m.title}{m.kid_friendly && <Baby size={13} className="meal-picker__kid" />}</span>
               <StarRating value={m.avg_rating} size={12} />
             </button>
           </li>
@@ -83,7 +83,7 @@ export function MealPicker({
         )}
       </ul>
       {target.slot === 'dinner' && (
-        <ModalField label="Who's cooking? 👩‍🍳" full>
+        <ModalField label="Who's cooking?" full>
           <select value={cook} onChange={(e) => setCook(e.target.value)}>
             <option value="">Not decided</option>
             {family.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}

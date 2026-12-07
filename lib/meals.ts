@@ -7,16 +7,16 @@ export type Difficulty = (typeof DIFFICULTIES)[number]
 export const COOK_TIMES = ['fast', 'average', 'long'] as const
 export type CookTime = (typeof COOK_TIMES)[number]
 
-export const SLOT_META: Record<Slot, { label: string; emoji: string }> = {
-  breakfast: { label: 'Breakfast', emoji: '🍳' },
-  lunch: { label: 'Lunch', emoji: '🥪' },
-  dinner: { label: 'Dinner', emoji: '🍝' },
+export const SLOT_META: Record<Slot, { label: string }> = {
+  breakfast: { label: 'Breakfast' },
+  lunch: { label: 'Lunch' },
+  dinner: { label: 'Dinner' },
 }
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
-export const COOK_TIME_META: Record<CookTime, { label: string; emoji: string }> = {
-  fast: { label: 'Fast', emoji: '⚡' },
-  average: { label: 'Average', emoji: '⏱️' },
-  long: { label: 'Long', emoji: '🐢' },
+export const COOK_TIME_META: Record<CookTime, { label: string }> = {
+  fast: { label: 'Fast' },
+  average: { label: 'Average' },
+  long: { label: 'Long' },
 }
 
 const lines = z.array(z.string().trim().min(1).max(500)).max(200)
