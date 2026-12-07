@@ -2,7 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Plus } from 'lucide-react'
+import { Palette, Plus } from 'lucide-react'
+import { Tooltip } from '@/components/Tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pillTextColor, type GiftRecipient } from '@/lib/gifts'
 
@@ -56,6 +57,12 @@ export function GiftForPicker({
   const { data: all = [] } = useGiftRecipients()
   const [name, setName] = useState('')
   const [color, setColor] = useState(NEW_COLOR)
+  const colorRef = useRef<HTMLLabelElement>(null)
+  // Chosen color shows as the button's swatch (CSS var, no inline style).
+  useLayoutEffect(() => {
+    colorRef.current?.style.setProperty('--swatch', color)
+    colorRef.current?.style.setProperty('--swatch-fg', pillTextColor(color))
+  }, [color, canEdit])
 
   const add = useMutation({
     mutationFn: async () => {
@@ -99,11 +106,14 @@ export function GiftForPicker({
           <input type="text" placeholder="Add a name…" value={name} maxLength={60}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') onAdd(e) }} />
-          {trimmed && !duplicate && (
-            <input type="color" className="gift-picker__swatch" value={color} aria-label="Color for new name"
-              onChange={(e) => setColor(e.target.value)} />
-          )}
-          <button type="button" className="gift-picker__add-btn" onClick={onAdd} disabled={!canAdd}>
+          <Tooltip text="Pick a color">
+            <label ref={colorRef} className="gift-picker__color-btn">
+              <Palette size={16} />
+              <input type="color" value={color} aria-label="Color for new name"
+                onChange={(e) => setColor(e.target.value)} />
+            </label>
+          </Tooltip>
+          <button type="button" className="primary gift-picker__add-btn" onClick={onAdd} disabled={!canAdd}>
             <Plus size={14} /> {add.isPending ? 'Adding…' : 'Add'}
           </button>
         </div>

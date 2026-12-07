@@ -4135,16 +4135,28 @@ button.meal-chip { cursor: pointer; }
 .gift-picker__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .gift-picker__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .gift-picker__row { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.gift-picker .gift-picker__swatch {
-  flex: 0 0 32px; width: 32px; min-width: 0; height: 28px; padding: 2px; border: 1px solid var(--surface-border);
-  border-radius: 4px; background: none; cursor: pointer; flex: none;
-}
 .gift-picker__add { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--surface-border); padding-top: 8px; }
-.gift-picker__add input[type="text"] { flex: 1 1 auto; width: auto; min-width: 0; }
-.gift-picker .gift-picker__add-btn {
-  flex: none; width: auto; display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 10px; color: var(--accent-hover); white-space: nowrap;
+.gift-picker__add { min-width: 0; max-width: 100%; }
+.record-field .gift-picker__add input[type="text"],
+.gift-picker__add input[type="text"] { flex: 1 1 0; width: auto; min-width: 0; max-width: 260px; padding: 6px var(--spacing-sm); }
+.gift-picker__color-btn {
+  position: relative; flex: none; display: inline-grid; place-items: center;
+  width: 32px; height: 32px; border-radius: var(--radius-sm); cursor: pointer;
+  border: 1px solid var(--surface-border); background: var(--swatch, #B91C1C); color: var(--swatch-fg, #fff);
 }
+.gift-picker__color-btn svg { max-width: none; flex: none; }
+/* Native picker stays clickable via the label but invisible. */
+.record-field .gift-picker__color-btn input[type="color"],
+.gift-picker__color-btn input[type="color"] {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer;
+}
+.gift-picker .gift-picker__add-btn {
+  flex: none; width: auto; display: inline-flex; align-items: center; gap: 4px; height: 32px;
+  padding: 0 12px; white-space: nowrap; border-radius: var(--radius-sm);
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
+}
+.gift-picker .gift-picker__add-btn:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.gift-picker .gift-picker__add-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .gift-picker__add-btn svg { max-width: none; flex: none; }
 .gift-picker__error { margin: 0; font-size: 0.75rem; }
 .record-field .gift-picker__list { flex-direction: row; flex-wrap: wrap; gap: 6px 14px; }
