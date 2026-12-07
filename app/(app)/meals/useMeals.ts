@@ -60,6 +60,14 @@ export function useMealMutations() {
         send('/api/meals/plan', 'PUT', e),
       onSuccess: refreshPlan,
     }),
+    lock: useMutation({
+      mutationFn: (e: { day: string; slot: Slot; value: boolean }) => send('/api/meals/plan/lock', 'PUT', e),
+      onSuccess: refreshPlan,
+    }),
+    randomize: useMutation({
+      mutationFn: (weekStart: string) => send('/api/meals/plan/randomize', 'POST', { week_start: weekStart }),
+      onSuccess: refreshPlan,
+    }),
     unplan: useMutation({
       mutationFn: (e: { day: string; slot: Slot }) => send('/api/meals/plan', 'DELETE', e),
       onSuccess: refreshPlan,

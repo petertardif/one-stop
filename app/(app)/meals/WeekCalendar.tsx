@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { BookOpen, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Lock, LockOpen, Plus, X } from 'lucide-react'
 import { SlotIcon, SlotLabel } from './MealChips'
 import { Tooltip } from '@/components/Tooltip'
 import { SLOTS, SLOT_META, addDays, parseISODate, toISODate, type Meal, type PlanEntry, type Slot } from '@/lib/meals'
@@ -15,11 +15,11 @@ export function WeekNav({ weekStart, onChange }: { weekStart: string; onChange: 
   const fmt = (iso: string) => parseISODate(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   const thisWeek = (() => { const d = new Date(); d.setDate(d.getDate() - d.getDay()); return toISODate(d) })()
   return (
-    <div className="meals-weeknav">
-      <button onClick={() => onChange(addDays(weekStart, -7))} aria-label="Previous week"><ChevronLeft size={14} /></button>
+    <div className="ledger-actions meals-weeknav">
+      <button onClick={() => onChange(addDays(weekStart, -7))}><ChevronLeft size={14} /> Previous</button>
       <span className="meals-weeknav__range">{fmt(weekStart)} – {fmt(addDays(weekStart, 6))}</span>
-      <button onClick={() => onChange(addDays(weekStart, 7))} aria-label="Next week"><ChevronRight size={14} /></button>
-      {weekStart !== thisWeek && <button onClick={() => onChange(thisWeek)}>This week</button>}
+      <button onClick={() => onChange(addDays(weekStart, 7))}>Next <ChevronRight size={14} /></button>
+      <button onClick={() => onChange(thisWeek)} disabled={weekStart === thisWeek}><CalendarDays size={14} /> This week</button>
     </div>
   )
 }
@@ -28,7 +28,7 @@ export function WeekNav({ weekStart, onChange }: { weekStart: string; onChange: 
 export function WeekCalendar({
   weekStart, plan, meals, onPick,
 }: { weekStart: string; plan: PlanEntry[]; meals: Meal[]; onPick: (t: PickTarget) => void }) {
-  const { plan: setSlot, unplan } = useMealMutations()
+  const { plan: setSlot, unplan, lock } = useMealMutations()
   const [dropOver, setDropOver] = useState<string | null>(null)
   const [choice, setChoice] = useState<{ day: string; mealId: string; slots: Slot[] } | null>(null)
   const today = toISODate(new Date())
@@ -93,6 +93,15 @@ export function WeekCalendar({
                   <button className="meals-slot__title" onClick={() => onPick({ day, slot, mealId: entry.meal_id, cookId: entry.cook_user_id })}>
                     {entry.title}
                   </button>
+                  {slot === 'dinner' && (
+                    <Tooltip text={entry.locked ? 'Locked: Randomize won’t change this dinner' : 'Lock so Randomize won’t change this dinner'}>
+                      <button className={`meals-slot__lock${entry.locked ? ' meals-slot__lock--on' : ''}`}
+                        aria-pressed={entry.locked} aria-label={entry.locked ? 'Unlock dinner' : 'Lock dinner'}
+                        onClick={() => lock.mutate({ day, slot, value: !entry.locked })}>
+                        {entry.locked ? <Lock size={12} /> : <LockOpen size={12} />}
+                      </button>
+                    </Tooltip>
+                  )}
                   {entry.cook_name && (
                     <Tooltip text={`${entry.cook_name} is cooking`}>
                       <span className="meals-slot__cook">{entry.cook_name.charAt(0).toUpperCase()}</span>

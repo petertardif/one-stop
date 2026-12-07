@@ -64,7 +64,7 @@ export function MealModal({ dialogRef, meal }: { dialogRef: RefObject<HTMLDialog
       canSave={form.title.trim() !== '' && form.meal_types.length > 0}
     >
       {savedId && (
-        <p className="record-field--full meals-saved">
+        <p className="record-field--full positive">
           Saved! <Link href={`/meals/recipes/${savedId}`}>View recipe →</Link> or add another.
         </p>
       )}

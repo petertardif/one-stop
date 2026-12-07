@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Baby, BookOpen, ChevronDown, ChevronUp, GripVertical, Heart, Pencil, Search, Trash2 } from 'lucide-react'
+import { Baby, BookOpen, Plus, Shuffle, ChevronDown, ChevronUp, GripVertical, Heart, Pencil, Search, Trash2 } from 'lucide-react'
 import { ColumnFilter } from '@/components/ColumnFilter'
 import { Tooltip } from '@/components/Tooltip'
 import {
@@ -19,12 +19,16 @@ const matchesYesNo = (sel: string[], v: boolean) => sel.length === 0 || sel.incl
 
 /** The meal library. `draggable` rows can be dropped onto the week calendar. */
 export function MealsTable({
-  meals, draggable = false, recipeView = false, canDelete, onEdit, onDelete,
+  meals, draggable = false, recipeView = false, canDelete, onAdd, onRandomize, randomizing = false, onEdit, onDelete,
 }: {
   meals: Meal[]
   draggable?: boolean
   recipeView?: boolean
   canDelete: boolean
+  onAdd: () => void
+  /** Weekly Menu only: fill Mon–Fri dinners at random. */
+  onRandomize?: () => void
+  randomizing?: boolean
   onEdit: (m: Meal) => void
   onDelete: (meals: Meal[], done: () => void) => void
 }) {
@@ -97,13 +101,21 @@ export function MealsTable({
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Search meals…" aria-label="Search meals" />
         </div>
-        {canDelete && (
-          <div className="ledger-actions">
+        <div className="ledger-actions">
+          <button className="primary" onClick={onAdd}><Plus size={14} /> Add meal</button>
+          {onRandomize && (
+            <Tooltip text="Fill Mon–Fri dinners at random (locked dinners stay)">
+              <button onClick={onRandomize} disabled={randomizing}>
+                <Shuffle size={14} /> {randomizing ? 'Randomizing…' : 'Randomize dinners'}
+              </button>
+            </Tooltip>
+          )}
+          {canDelete && (
             <button onClick={() => onDelete(selectedMeals, () => setSelected(new Set()))} disabled={selected.size === 0}>
               <Trash2 size={14} /> Delete
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="ledger-table-wrap">

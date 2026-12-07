@@ -18,14 +18,14 @@ export function RecipeView({ id }: { id: string }) {
 
   if (isLoading) return <Spinner />
   if (isError || !meal) {
-    return <div className="recipe"><Link href="/meals" className="recipe__back"><ArrowLeft size={14} /> Back to Meals</Link><p>Recipe not found.</p></div>
+    return <div className="recipe"><Link href="/meals" className="btn-secondary btn-sm recipe__back"><ArrowLeft size={14} /> Back to Meals</Link><p>Recipe not found.</p></div>
   }
 
   const toggle = (i: number) => setGot((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
 
   return (
     <div className="recipe">
-      <Link href="/meals" className="recipe__back"><ArrowLeft size={14} /> Back to Meals</Link>
+      <Link href="/meals" className="btn-secondary btn-sm recipe__back"><ArrowLeft size={14} /> Back to Meals</Link>
 
       <header className="recipe__header">
         <div>
@@ -54,7 +54,7 @@ export function RecipeView({ id }: { id: string }) {
       <div className="recipe__body">
         <section className="recipe__card">
           <h2><ShoppingCart size={16} /> Ingredients</h2>
-          {meal.ingredients.length === 0 ? <p className="meals-empty">No ingredients listed yet.</p> : (
+          {meal.ingredients.length === 0 ? <p className="empty-state__text">No ingredients listed yet.</p> : (
             <ul className="recipe__ingredients">
               {meal.ingredients.map((ing, i) => (
                 <li key={i} className={got.has(i) ? 'grocery__item--checked' : undefined}>
@@ -66,7 +66,7 @@ export function RecipeView({ id }: { id: string }) {
         </section>
         <section className="recipe__card">
           <h2><ChefHat size={16} /> Steps</h2>
-          {meal.steps.length === 0 ? <p className="meals-empty">No steps written yet.</p> : (
+          {meal.steps.length === 0 ? <p className="empty-state__text">No steps written yet.</p> : (
             <ol className="recipe__steps">{meal.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
           )}
         </section>

@@ -1,7 +1,7 @@
 'use client'
 
 import { RefObject, useEffect, useMemo, useState } from 'react'
-import { Baby, Dices, Heart } from 'lucide-react'
+import { Baby, Dices, Heart, Search } from 'lucide-react'
 import { RecordModal, ModalField } from '@/components/RecordModal'
 import { SLOT_META, parseISODate, type Meal, type Slot } from '@/lib/meals'
 import { useFamily, useMealMutations } from './useMeals'
@@ -60,10 +60,15 @@ export function MealPicker({
       canSave={chosen !== null}
     >
       <div className="record-field--full meal-picker__bar">
-        <input type="search" placeholder="Search meals…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button type="button" onClick={() => setChosen(surprise(fits)?.id ?? null)} disabled={fits.length === 0}>
-          <Dices size={14} /> Surprise me
-        </button>
+        <div className="ledger-search">
+          <Search size={14} />
+          <input type="search" placeholder="Search meals…" aria-label="Search meals" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <div className="ledger-actions">
+          <button type="button" onClick={() => setChosen(surprise(fits)?.id ?? null)} disabled={fits.length === 0}>
+            <Dices size={14} /> Surprise me
+          </button>
+        </div>
       </div>
       <ul className="record-field--full meal-picker__list" role="listbox" aria-label="Meals">
         {shown.map((m) => (

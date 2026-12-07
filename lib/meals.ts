@@ -57,6 +57,7 @@ export interface PlanEntry {
   title: string
   cook_user_id: string | null
   cook_name: string | null
+  locked: boolean
 }
 
 export interface FamilyMember { id: string; name: string }

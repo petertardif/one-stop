@@ -39,16 +39,18 @@ export function GroceryList({ weekStart, onWeekChange }: { weekStart: string; on
       </div>
 
       <form className="grocery__add" onSubmit={onAdd}>
-        <input type="text" placeholder="Add something else (milk, paper towels…)" value={text}
+        <input type="text" className="ledger-filter" aria-label="Add grocery item" placeholder="Add something else (milk, paper towels…)" value={text}
           onChange={(e) => setText(e.target.value)} />
-        <button type="submit" className="primary" disabled={!text.trim() || add.isPending}>
-          <Plus size={14} /> {add.isPending ? 'Adding…' : 'Add item'}
-        </button>
+        <div className="ledger-actions">
+          <button type="submit" className="primary" disabled={!text.trim() || add.isPending}>
+            <Plus size={14} /> {add.isPending ? 'Adding…' : 'Add item'}
+          </button>
+        </div>
       </form>
 
       {list.isLoading && <Spinner />}
       {!list.isLoading && items.length === 0 && (
-        <p className="meals-empty">Nothing on the list yet. Plan some meals with ingredients and they’ll show up here.</p>
+        <p className="empty-state empty-state__text">Nothing on the list yet. Plan some meals with ingredients and they’ll show up here.</p>
       )}
 
       <div className="grocery__groups">

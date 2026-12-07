@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const ws = new URL(req.url).searchParams.get('week_start') ?? ''
   if (!DATE_RE.test(ws)) return NextResponse.json({ error: 'Invalid week_start' }, { status: 400 })
   const res = await query(
-    `SELECT to_char(p.day, 'YYYY-MM-DD') AS day, p.slot, p.meal_id, m.title, p.cook_user_id,
+    `SELECT to_char(p.day, 'YYYY-MM-DD') AS day, p.slot, p.meal_id, m.title, p.cook_user_id, p.locked,
             CASE WHEN cu.id IS NULL THEN NULL ELSE ${USER_NAME_SQL('cu', 'cp')} END AS cook_name
      FROM meal_plan p
      JOIN meals m ON m.id = p.meal_id

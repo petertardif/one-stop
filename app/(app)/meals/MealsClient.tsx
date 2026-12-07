@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { BookOpen, CalendarDays, Plus, ShoppingCart } from 'lucide-react'
+import { BookOpen, CalendarDays, ShoppingCart } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
 import { weekStartSunday, type Meal } from '@/lib/meals'
 import { useMealMutations, useMealsList, usePlan } from './useMeals'
@@ -18,7 +18,7 @@ export function MealsClient({ canDelete }: { canDelete: boolean }) {
   const [weekStart, setWeekStart] = useState(() => weekStartSunday(new Date()))
   const { data: meals = [], isLoading } = useMealsList()
   const { data: plan = [] } = usePlan(weekStart)
-  const { remove } = useMealMutations()
+  const { remove, randomize } = useMealMutations()
 
   const mealDialog = useRef<HTMLDialogElement>(null)
   const pickDialog = useRef<HTMLDialogElement>(null)
@@ -37,18 +37,14 @@ export function MealsClient({ canDelete }: { canDelete: boolean }) {
 
   const table = (
     <MealsTable meals={meals} draggable={tab === 'menu'} recipeView={tab === 'recipes'}
-      canDelete={canDelete} onEdit={openEdit} onDelete={openDelete} />
+      canDelete={canDelete} onAdd={openAdd}
+      onRandomize={tab === 'menu' ? () => randomize.mutate(weekStart) : undefined} randomizing={randomize.isPending} onEdit={openEdit} onDelete={openDelete} />
   )
 
   return (
     <div className="meals-page">
-      <div className="ledger-header meals-header">
-        <div>
-          <h1>Meals</h1>
-        </div>
-        <div className="ledger-actions">
-          <button className="primary" onClick={openAdd}><Plus size={14} /> Add meal</button>
-        </div>
+      <div className="ledger-header">
+        <h1>Meals</h1>
       </div>
 
       <div className="account-tabs debts-tabs">
@@ -63,6 +59,7 @@ export function MealsClient({ canDelete }: { canDelete: boolean }) {
         <>
           <WeekNav weekStart={weekStart} onChange={setWeekStart} />
           <WeekCalendar weekStart={weekStart} plan={plan} meals={meals} onPick={openPick} />
+          {randomize.isError && <p className="negative">{randomize.error.message}</p>}
           {table}
         </>
       )}
