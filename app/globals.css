@@ -2805,6 +2805,12 @@ p, h1, h2, h3, h4, h5, h6 {
    rather than inline with the search/action row. */
 .debts-tabs { margin-bottom: var(--spacing-lg); }
 .account-tabs button {
+  /* Icon + label on one line; the pill grows to fit. */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex: none;
   padding: 4px 10px;
   border: 1px solid var(--surface-border);
   border-radius: 999px;
@@ -2814,6 +2820,7 @@ p, h1, h2, h3, h4, h5, h6 {
   cursor: pointer;
   transition: background 150ms, color 150ms;
 }
+.account-tabs button svg { max-width: none; flex: none; }
 .account-tabs button.active,
 .account-tabs button:hover {
   background: var(--accent);
