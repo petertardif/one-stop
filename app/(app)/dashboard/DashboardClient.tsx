@@ -80,7 +80,7 @@ export function DashboardClient({ firstName }: { firstName: string }) {
 
   const nwChartData = netWorthHistory.map((p) => ({
     ...p,
-    label: new Date(p.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+    label: new Date(p.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
   }))
 
   return (
