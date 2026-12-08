@@ -4034,9 +4034,13 @@ button.meal-chip { cursor: pointer; }
 .meals-row--draggable { cursor: grab; }
 .meals-row--draggable:active { cursor: grabbing; }
 .meals-grip { color: var(--text-subtle); width: 20px; }
-.meals-title-cell { min-width: 200px; }
+.meals-title-cell { min-width: 200px; max-width: 320px; }
 .meals-title { font-weight: 600; color: var(--text-primary); }
-.meals-desc { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; max-width: 340px; }
+/* One line, cut with an ellipsis so it never runs into the Type column. */
+.meals-desc {
+  font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
 .meals-heart:hover:not(:disabled), .meals-heart--on { color: var(--meal-heart); }
 .meals-kid { display: inline-grid; place-items: center; color: var(--text-muted); }
 .meals-kid svg, .meal-icon-label svg, .meal-chip svg { max-width: none; flex: none; }

@@ -178,7 +178,7 @@ export function MealsTable({
                 </td>
                 <td className="meals-title-cell">
                   <Link href={`/meals/recipes/${m.id}`} className="meals-title">{m.title}</Link>
-                  {m.description && <div className="meals-desc">{m.description}</div>}
+                  {m.description && <Tooltip text={m.description}><div className="meals-desc">{m.description}</div></Tooltip>}
                   {recipeView && (
                     <div className="meals-desc">
                       {m.ingredients.length} ingredient{m.ingredients.length === 1 ? '' : 's'} · {m.steps.length} step{m.steps.length === 1 ? '' : 's'}
