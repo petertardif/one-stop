@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { resolveTimeZone } from '@/lib/timezone'
 import { COUNTS_TOWARD_WEEKLY, weekStartExpr } from '@/lib/weeklyBudget'
+import { householdOwnerId } from '@/lib/household'
 
 // How many upcoming weeks are always offered, even with no data yet, so a week can be
 // topped up or planned before anything lands in it.
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const tz = resolveTimeZone(new URL(req.url).searchParams.get('tz'))
 
@@ -48,7 +50,7 @@ export async function GET(req: NextRequest) {
        WHERE user_id = $1
      ) w
      ORDER BY w.week_start DESC`,
-    [session.user.id]
+    [ownerId]
   )
 
   const current = currentWeekStart(tz)

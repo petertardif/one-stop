@@ -1,3 +1,4 @@
+import { isParent } from '@/lib/roles'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -27,7 +28,7 @@ export default async function WatchlistPage() {
       </div>
       <WatchlistClient
         initialRows={result.rows as WatchlistRow[]}
-        isAdmin={session.user.role === 'admin'}
+        isAdmin={isParent(session.user.role)}
       />
     </div>
   )

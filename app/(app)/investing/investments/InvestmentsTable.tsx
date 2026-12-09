@@ -1,5 +1,6 @@
 'use client'
 
+import { isParent } from '@/lib/roles'
 import { useState, useEffect, useMemo, useRef, Fragment } from 'react'
 import {
   Pencil, Check, X, Trash2, ChevronUp, ChevronDown, ChevronRight, Search, Plus, CalendarPlus,
@@ -45,7 +46,7 @@ function derive(inv: Investment): { latest: number | null; change: number | null
 
 export function InvestmentsTable({ role }: { role: string }) {
   const qc = useQueryClient()
-  const canWrite = role === 'admin'
+  const canWrite = isParent(role)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)

@@ -1,5 +1,6 @@
 'use client'
 
+import { isParent } from '@/lib/roles'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Pencil, CalendarDays, StickyNote, Banknote, Eye, EyeOff, Lock } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -45,7 +46,7 @@ const COL_COUNT = 9
 // budget. Rows are read-only except the "Transferred from Savings?" tracker.
 export function Christmas({ role }: { role: string }) {
   const qc = useQueryClient()
-  const canWrite = role === 'admin'
+  const canWrite = isParent(role)
   const canGifts = canEditGifts(role)
   const [year, setYear] = useState<number | null>(null)
   const selection = useRowSelection()

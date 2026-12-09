@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const MOAT_TYPES = ['brand', 'switching', 'toll', 'cost', 'secret'] as const
 
@@ -30,8 +31,9 @@ export async function GET(
 ) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const ownerId = await householdOwnerId()
 
-  const entryId = await getEntryId(params.ticker, session.user.id)
+  const entryId = await getEntryId(params.ticker, ownerId)
   if (!entryId) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const result = await query(`SELECT * FROM four_ms_entries WHERE watchlist_entry_id = $1`, [entryId])
@@ -43,9 +45,10 @@ export async function PUT(
   { params }: { params: { ticker: string } }
 ) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const body = await req.json()
   const parsed = schema.safeParse(body)
@@ -53,7 +56,7 @@ export async function PUT(
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
   }
 
-  const entryId = await getEntryId(params.ticker, session.user.id)
+  const entryId = await getEntryId(params.ticker, ownerId)
   if (!entryId) return NextResponse.json({ error: 'Watchlist entry not found' }, { status: 404 })
 
   const d = parsed.data

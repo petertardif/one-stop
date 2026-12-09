@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authOptions } from '@/lib/auth'
 import { pool } from '@/lib/db'
 import { fromMicro, sellSchema, toMicro } from '@/lib/holdings'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 interface OpenLot {
   id: string
@@ -16,9 +17,10 @@ interface OpenLot {
  */
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = sellSchema.safeParse(await req.json())
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
@@ -44,7 +46,7 @@ export async function POST(req: NextRequest) {
        WHERE user_id = $1 AND ticker = $2 AND sold_on IS NULL
        ORDER BY bought_on, created_at
        FOR UPDATE`,
-      [session.user.id, d.ticker]
+      [ownerId, d.ticker]
     )
     const owned = lots.rows.reduce((sum, l) => sum + toMicro(l.shares), 0)
     if (remaining > owned) {

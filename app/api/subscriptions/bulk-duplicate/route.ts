@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { pool } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const schema = z.object({ ids: z.array(z.string().uuid()).min(1) })
 
@@ -21,9 +22,10 @@ interface SourceRow {
 // service prefix. All other fields copied as-is.
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = schema.safeParse(await req.json())
   if (!parsed.success) {
@@ -40,7 +42,7 @@ export async function POST(req: NextRequest) {
        FROM subscriptions
        WHERE user_id = $1 AND id = ANY($2::uuid[]) AND cancelled_at IS NULL
        ORDER BY created_at ASC`,
-      [session.user.id, parsed.data.ids]
+      [ownerId, parsed.data.ids]
     )
 
     let duplicated = 0
@@ -51,7 +53,7 @@ export async function POST(req: NextRequest) {
             renewal_cycle, renewal_day, renewal_date)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [
-          session.user.id,
+          ownerId,
           r.category,
           `Copy of: ${r.service ?? ''}`.trimEnd(),
           r.company,

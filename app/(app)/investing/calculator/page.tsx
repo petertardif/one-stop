@@ -1,3 +1,4 @@
+import { isParent } from '@/lib/roles'
 import { Suspense } from 'react'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
@@ -11,7 +12,7 @@ export default async function CalculatorPage() {
     <div className="page-container page-container--wide">
       <h1 className="page-title">Big 5 Calculator</h1>
       <Suspense>
-        <CalculatorClient isAdmin={session.user.role === 'admin'} />
+        <CalculatorClient isAdmin={isParent(session.user.role)} />
       </Suspense>
     </div>
   )

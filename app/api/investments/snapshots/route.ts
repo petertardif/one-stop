@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { pool } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const schema = z.object({
   as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -22,9 +23,10 @@ const schema = z.object({
 // existing snapshot for that account/date. Only the caller's own accounts are touched.
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = schema.safeParse(await req.json())
   if (!parsed.success) {
@@ -39,7 +41,7 @@ export async function POST(req: NextRequest) {
     // Restrict to investments the caller owns.
     const owned = await client.query<{ id: string }>(
       `SELECT id FROM investments WHERE user_id = $1 AND id = ANY($2::uuid[])`,
-      [session.user.id, values.map((v) => v.investment_id)]
+      [ownerId, values.map((v) => v.investment_id)]
     )
     const ownedIds = new Set(owned.rows.map((r) => r.id))
 

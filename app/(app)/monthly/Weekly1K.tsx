@@ -1,5 +1,6 @@
 'use client'
 
+import { isParent } from '@/lib/roles'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Pencil, CalendarDays } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -56,7 +57,7 @@ const COL_COUNT = 9
 
 export function Weekly1K({ role }: { role: string }) {
   const qc = useQueryClient()
-  const canWrite = role === 'admin'
+  const canWrite = isParent(role)
   const [week, setWeek] = useState<string>(() => weekStartOf(new Date()))
   const selection = useRowSelection()
 

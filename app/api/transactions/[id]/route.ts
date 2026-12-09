@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const updateSchema = z.object({
   account_id: z.string().uuid().nullable().optional(),
@@ -22,9 +23,10 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const body = await req.json()
   const parsed = updateSchema.safeParse(body)
@@ -37,7 +39,7 @@ export async function PUT(
   // Fetch current amount/seq so a changed amount can be propagated along the ledger.
   const existing = await query<{ amount: string; seq: string | null }>(
     `SELECT amount, seq FROM transactions WHERE id = $1 AND user_id = $2`,
-    [params.id, session.user.id]
+    [params.id, ownerId]
   )
   if (existing.rowCount === 0) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -80,7 +82,7 @@ export async function PUT(
   }
 
   fields.push(`updated_at = NOW()`)
-  values.push(params.id, session.user.id)
+  values.push(params.id, ownerId)
 
   const result = await query(
     `UPDATE transactions
@@ -102,7 +104,7 @@ export async function PUT(
       await query(
         `UPDATE transactions SET balance = balance + $1
          WHERE user_id = $2 AND seq >= $3 AND balance IS NOT NULL`,
-        [delta, session.user.id, rowSeq]
+        [delta, ownerId, rowSeq]
       )
     }
   }
@@ -115,16 +117,17 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   // Only manual transactions can be deleted
   const result = await query<{ amount: string; seq: string | null }>(
     `DELETE FROM transactions
      WHERE id = $1 AND user_id = $2 AND is_manual = true
      RETURNING amount, seq`,
-    [params.id, session.user.id]
+    [params.id, ownerId]
   )
 
   if (result.rowCount === 0) {
@@ -140,7 +143,7 @@ export async function DELETE(
     await query(
       `UPDATE transactions SET balance = balance - $1
        WHERE user_id = $2 AND seq > $3 AND balance IS NOT NULL`,
-      [Number(amount), session.user.id, seq]
+      [Number(amount), ownerId, seq]
     )
   }
 

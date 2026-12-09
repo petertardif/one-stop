@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { pool } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const schema = z.object({
   ids: z.array(z.string().uuid()).min(1),
@@ -10,9 +11,10 @@ const schema = z.object({
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = schema.safeParse(await req.json())
   if (!parsed.success) {
@@ -33,7 +35,7 @@ export async function POST(req: NextRequest) {
         `DELETE FROM transactions
          WHERE id = $1 AND user_id = $2 AND is_manual = true
          RETURNING amount, seq`,
-        [id, session.user.id]
+        [id, ownerId]
       )
       if (res.rowCount === 0) continue
       deleted++
@@ -42,7 +44,7 @@ export async function POST(req: NextRequest) {
         await client.query(
           `UPDATE transactions SET balance = balance - $1
            WHERE user_id = $2 AND seq > $3 AND balance IS NOT NULL`,
-          [Number(amount), session.user.id, seq]
+          [Number(amount), ownerId, seq]
         )
       }
     }

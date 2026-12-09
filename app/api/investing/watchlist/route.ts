@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const addSchema = z.object({
   ticker: z.string().min(1).max(10).transform((v) => v.toUpperCase()),
@@ -17,6 +18,7 @@ const addSchema = z.object({
 export async function GET() {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const ownerId = await householdOwnerId()
 
   const result = await query(
     `SELECT we.id, we.sticker_price, we.mos_price, we.growth_rate_used, we.big5_data, we.added_at,
@@ -25,7 +27,7 @@ export async function GET() {
      JOIN stocks s ON s.id = we.stock_id
      WHERE we.user_id = $1
      ORDER BY we.added_at DESC`,
-    [session.user.id]
+    [ownerId]
   )
 
   return NextResponse.json(result.rows)
@@ -33,9 +35,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const body = await req.json()
   const parsed = addSchema.safeParse(body)
@@ -62,7 +65,7 @@ export async function POST(req: NextRequest) {
   // Check already on watchlist
   const existing = await query(
     `SELECT id FROM watchlist_entries WHERE user_id = $1 AND stock_id = $2`,
-    [session.user.id, stockId]
+    [ownerId, stockId]
   )
   if (existing.rowCount && existing.rowCount > 0) {
     return NextResponse.json({ error: 'Already on watchlist' }, { status: 409 })
@@ -73,7 +76,7 @@ export async function POST(req: NextRequest) {
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id`,
     [
-      session.user.id,
+      ownerId,
       stockId,
       d.sticker_price ?? null,
       d.mos_price ?? null,

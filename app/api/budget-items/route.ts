@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const createSchema = z.object({
   description: z.string().min(1),
@@ -22,6 +23,7 @@ export async function GET(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const archived = new URL(req.url).searchParams.get('archived') === 'true'
 
@@ -31,7 +33,7 @@ export async function GET(req: NextRequest) {
      FROM budget_items
      WHERE user_id = $1 AND archived_at IS ${archived ? 'NOT NULL' : 'NULL'}
      ORDER BY sort_order NULLS LAST, created_at`,
-    [session.user.id]
+    [ownerId]
   )
 
   const avg = await query<{ monthly_average: string }>(
@@ -40,7 +42,7 @@ export async function GET(req: NextRequest) {
      WHERE user_id = $1
        AND category = 'MONTHLY BILLS'
        AND date >= (CURRENT_DATE - INTERVAL '12 months')`,
-    [session.user.id]
+    [ownerId]
   )
 
   // Distinct categories already in use (across active + archived) so free-form
@@ -48,7 +50,7 @@ export async function GET(req: NextRequest) {
   const cats = await query<{ category: string }>(
     `SELECT DISTINCT category FROM budget_items
      WHERE user_id = $1 AND category IS NOT NULL ORDER BY category`,
-    [session.user.id]
+    [ownerId]
   )
 
   return NextResponse.json({
@@ -60,9 +62,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = createSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -75,7 +78,7 @@ export async function POST(req: NextRequest) {
      VALUES ($1, $2, $3, $4, $5, $6, $7,
              (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM budget_items WHERE user_id = $1))
      RETURNING id`,
-    [session.user.id, d.description, d.due_date ?? null, d.pay_type, d.duration, d.amount, d.category ?? null]
+    [ownerId, d.description, d.due_date ?? null, d.pay_type, d.duration, d.amount, d.category ?? null]
   )
 
   return NextResponse.json({ id: result.rows[0].id }, { status: 201 })

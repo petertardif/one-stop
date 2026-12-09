@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { pool, query } from '@/lib/db'
 import { paidWithFor } from '@/lib/debts'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const createSchema = z.object({
   name: z.string().min(1),
@@ -25,6 +26,7 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const rows = await query(
     `SELECT d.id, d.name, d.category, d.term, d.paid_with, d.sort_order, d.paid_at,
@@ -37,14 +39,14 @@ export async function GET() {
      FROM debt_accounts d
      WHERE d.user_id = $1
      ORDER BY d.sort_order NULLS LAST, d.created_at ASC`,
-    [session.user.id]
+    [ownerId]
   )
 
   const cats = await query<{ category: string }>(
     `SELECT DISTINCT category FROM debt_accounts
      WHERE user_id = $1 AND category IS NOT NULL AND category <> ''
      ORDER BY category`,
-    [session.user.id]
+    [ownerId]
   )
 
   return NextResponse.json({ rows: rows.rows, categories: cats.rows.map((c) => c.category) })
@@ -52,9 +54,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = createSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -73,7 +76,7 @@ export async function POST(req: NextRequest) {
        VALUES ($1, $2, $3, $4, $5,
                (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM debt_accounts WHERE user_id = $1))
        RETURNING id`,
-      [session.user.id, d.name, d.category ?? null, d.term, paidWithFor(d.term, d.paid_with)]
+      [ownerId, d.name, d.category ?? null, d.term, paidWithFor(d.term, d.paid_with)]
     )
     const id = result.rows[0].id
 

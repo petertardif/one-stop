@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const createSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -25,13 +26,14 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const rows = await query(
     `SELECT ${COLS}
      FROM charitable_donations
      WHERE user_id = $1
      ORDER BY sort_order NULLS LAST, date DESC`,
-    [session.user.id]
+    [ownerId]
   )
 
   return NextResponse.json({ rows: rows.rows })
@@ -39,9 +41,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = createSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -57,7 +60,7 @@ export async function POST(req: NextRequest) {
              (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM charitable_donations WHERE user_id = $1))
      RETURNING id`,
     [
-      session.user.id, d.date, d.organization ?? null, d.donor_name ?? null,
+      ownerId, d.date, d.organization ?? null, d.donor_name ?? null,
       d.donor_contact ?? null, d.amount, d.payment_method,
       d.goods_services_value ?? null, d.notes ?? null,
     ]

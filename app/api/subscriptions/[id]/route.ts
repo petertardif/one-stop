@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const updateSchema = z.object({
   category: z.string().nullable().optional(),
@@ -17,9 +18,10 @@ const updateSchema = z.object({
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = updateSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -50,7 +52,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
   }
   fields.push('updated_at = NOW()')
-  values.push(params.id, session.user.id)
+  values.push(params.id, ownerId)
 
   const result = await query(
     `UPDATE subscriptions SET ${fields.join(', ')}
@@ -66,13 +68,14 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const result = await query(
     `DELETE FROM subscriptions WHERE id = $1 AND user_id = $2 RETURNING id`,
-    [params.id, session.user.id]
+    [params.id, ownerId]
   )
   if (result.rowCount === 0) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })

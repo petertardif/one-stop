@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { pool } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const schema = z.object({
   ids: z.array(z.string().uuid()).min(1),
@@ -24,9 +25,10 @@ interface SourceRow {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = schema.safeParse(await req.json())
   if (!parsed.success) {
@@ -44,7 +46,7 @@ export async function POST(req: NextRequest) {
        FROM transactions
        WHERE user_id = $1 AND id = ANY($2::uuid[])
        ORDER BY seq ASC NULLS FIRST, created_at ASC`,
-      [session.user.id, parsed.data.ids]
+      [ownerId, parsed.data.ids]
     )
 
     // Copies are appended to the end of the ledger (newest seq) and extend the running
@@ -55,7 +57,7 @@ export async function POST(req: NextRequest) {
        WHERE user_id = $1
        ORDER BY seq DESC NULLS LAST, created_at DESC
        LIMIT 1`,
-      [session.user.id]
+      [ownerId]
     )
     let seq = tail.rows[0]?.seq != null ? Number(tail.rows[0].seq) : 0
     let balance = tail.rows[0]?.balance != null ? Number(tail.rows[0].balance) : 0
@@ -71,7 +73,7 @@ export async function POST(req: NextRequest) {
             check_number, date, is_posted, budget_flagged, budget_account, balance, notes)
          VALUES ($1, $2, true, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [
-          session.user.id,
+          ownerId,
           r.account_id,
           seq,
           r.amount,

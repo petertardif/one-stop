@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { paidWithFor } from '@/lib/debts'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const updateSchema = z.object({
   name: z.string().min(1),
@@ -14,9 +15,10 @@ const updateSchema = z.object({
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = updateSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -29,7 +31,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
      SET name = $3, category = $4, term = $5, paid_with = $6, updated_at = NOW()
      WHERE id = $1 AND user_id = $2
      RETURNING id`,
-    [params.id, session.user.id, d.name, d.category ?? null, d.term, paidWithFor(d.term, d.paid_with)]
+    [params.id, ownerId, d.name, d.category ?? null, d.term, paidWithFor(d.term, d.paid_with)]
   )
   if (result.rowCount === 0) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -39,14 +41,15 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   // Snapshots cascade via FK ON DELETE CASCADE.
   const result = await query(
     `DELETE FROM debt_accounts WHERE id = $1 AND user_id = $2 RETURNING id`,
-    [params.id, session.user.id]
+    [params.id, ownerId]
   )
   if (result.rowCount === 0) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })

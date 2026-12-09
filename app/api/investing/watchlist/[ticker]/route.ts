@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const stockInfoSchema = z.object({
   company_name: z.string().min(1),
@@ -33,8 +34,9 @@ export async function GET(
 ) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const ownerId = await householdOwnerId()
 
-  const entryRes = await getEntry(params.ticker, session.user.id)
+  const entryRes = await getEntry(params.ticker, ownerId)
   if (entryRes.rowCount === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const entry = entryRes.rows[0]
@@ -59,9 +61,10 @@ export async function PUT(
   { params }: { params: { ticker: string } }
 ) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const body = await req.json()
   const parsed = updateSchema.safeParse(body)
@@ -69,7 +72,7 @@ export async function PUT(
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
   }
 
-  const entryRes = await getEntry(params.ticker, session.user.id)
+  const entryRes = await getEntry(params.ticker, ownerId)
   if (entryRes.rowCount === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const d = parsed.data
@@ -95,9 +98,10 @@ export async function PATCH(
   { params }: { params: { ticker: string } }
 ) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const body = await req.json()
   const parsed = stockInfoSchema.safeParse(body)
@@ -105,7 +109,7 @@ export async function PATCH(
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
   }
 
-  const entryRes = await getEntry(params.ticker, session.user.id)
+  const entryRes = await getEntry(params.ticker, ownerId)
   if (entryRes.rowCount === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   await query(
@@ -114,7 +118,7 @@ export async function PATCH(
      WHERE stocks.id = watchlist_entries.stock_id
        AND watchlist_entries.user_id = $3
        AND stocks.ticker = $4`,
-    [parsed.data.company_name, parsed.data.sector ?? null, session.user.id, params.ticker.toUpperCase()]
+    [parsed.data.company_name, parsed.data.sector ?? null, ownerId, params.ticker.toUpperCase()]
   )
 
   return NextResponse.json({ success: true })
@@ -125,11 +129,12 @@ export async function DELETE(
   { params }: { params: { ticker: string } }
 ) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
-  const entryRes = await getEntry(params.ticker, session.user.id)
+  const entryRes = await getEntry(params.ticker, ownerId)
   if (entryRes.rowCount === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   await query(`DELETE FROM watchlist_entries WHERE id = $1`, [entryRes.rows[0].id])

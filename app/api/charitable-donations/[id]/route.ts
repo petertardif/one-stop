@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const updateSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -17,9 +18,10 @@ const updateSchema = z.object({
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = updateSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -35,7 +37,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
      WHERE id = $1 AND user_id = $2
      RETURNING id`,
     [
-      params.id, session.user.id, d.date, d.organization ?? null, d.donor_name ?? null,
+      params.id, ownerId, d.date, d.organization ?? null, d.donor_name ?? null,
       d.donor_contact ?? null, d.amount, d.payment_method,
       d.goods_services_value ?? null, d.notes ?? null,
     ]
@@ -48,13 +50,14 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const result = await query(
     `DELETE FROM charitable_donations WHERE id = $1 AND user_id = $2 RETURNING id`,
-    [params.id, session.user.id]
+    [params.id, ownerId]
   )
   if (result.rowCount === 0) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const cadence = z.enum(['none', 'weekly', 'biweekly', 'monthly', 'annual'])
 const createSchema = z.object({
@@ -24,6 +25,7 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const rows = await query(
     `SELECT i.id, i.brokerage, i.type, i.owner, i.type_description,
@@ -38,7 +40,7 @@ export async function GET() {
      FROM investments i
      WHERE i.user_id = $1
      ORDER BY i.sort_order NULLS LAST, i.created_at ASC`,
-    [session.user.id]
+    [ownerId]
   )
 
   const dates = await query<{ as_of: string }>(
@@ -47,7 +49,7 @@ export async function GET() {
      JOIN investments i ON i.id = s.investment_id
      WHERE i.user_id = $1
      ORDER BY s.as_of DESC`,
-    [session.user.id]
+    [ownerId]
   )
 
   return NextResponse.json({
@@ -58,9 +60,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = createSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -75,7 +78,7 @@ export async function POST(req: NextRequest) {
              (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM investments WHERE user_id = $1))
      RETURNING id`,
     [
-      session.user.id, d.brokerage, d.type ?? null, d.owner ?? null, d.type_description ?? null,
+      ownerId, d.brokerage, d.type ?? null, d.owner ?? null, d.type_description ?? null,
       d.contribution_cadence, d.contribution_amount ?? null, d.contribution_note ?? null, d.strategy ?? null,
     ]
   )

@@ -1,5 +1,6 @@
 'use client'
 
+import { isParent } from '@/lib/roles'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Pencil, Check, X, Archive, ArchiveRestore, Info, ChevronUp, ChevronDown, Search, Plus, ListPlus } from 'lucide-react'
@@ -106,7 +107,7 @@ const postDateLabel = (dueDate: string | null, month: string) => {
 export function BudgetTable({ role }: { role: string }) {
   const qc = useQueryClient()
   const router = useRouter()
-  const canWrite = role === 'admin'
+  const canWrite = isParent(role)
   const [view, setView] = useState<'active' | 'archived'>('active')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [editingId, setEditingId] = useState<string | null>(null)

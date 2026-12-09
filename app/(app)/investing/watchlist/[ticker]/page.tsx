@@ -1,3 +1,4 @@
+import { isParent } from '@/lib/roles'
 import { getServerSession } from 'next-auth'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -33,7 +34,7 @@ export default async function StockDetailPage({ params }: Props) {
   if (!session) redirect('/login')
 
   const ticker = params.ticker.toUpperCase()
-  const isAdmin = session.user.role === 'admin'
+  const isAdmin = isParent(session.user.role)
 
   const [entryResult, fourMsResult, notesResult] = await Promise.all([
     query(

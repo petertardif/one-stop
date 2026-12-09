@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 // Editable fields plus `archived` (true → set archived_at now, false → restore).
 const updateSchema = z.object({
@@ -17,9 +18,10 @@ const updateSchema = z.object({
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = updateSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -45,7 +47,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }
   sets.push('updated_at = NOW()')
 
-  values.push(params.id, session.user.id)
+  values.push(params.id, ownerId)
   const result = await query(
     `UPDATE budget_items SET ${sets.join(', ')}
      WHERE id = $${i++} AND user_id = $${i}

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 // Same shape the POST accepts — a top-up is only ever an amount against a week.
 const updateSchema = z.object({
@@ -15,9 +16,10 @@ const updateSchema = z.object({
 // row or the checkbook balance, so there is nothing to re-shift.
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = updateSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -30,7 +32,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
      SET week_start = $3, amount = $4, updated_at = NOW()
      WHERE id = $1 AND user_id = $2
      RETURNING id`,
-    [params.id, session.user.id, week_start, amount]
+    [params.id, ownerId, week_start, amount]
   )
   if (result.rowCount === 0) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })

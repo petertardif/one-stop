@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { pool } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const schema = z.object({
   ids: z.array(z.string().uuid()),
@@ -20,9 +21,10 @@ const MULTIPLIER: Record<string, number> = { annual: 1, monthly: 12, biweekly: 2
 // so re-running never double-posts. Ledger seq/balance are appended in order.
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = schema.safeParse(await req.json())
   if (!parsed.success) {
@@ -59,13 +61,13 @@ export async function POST(req: NextRequest) {
     const items = await client.query<{ id: string; description: string; duration: string; amount: string; due_date: string | null }>(
       `SELECT id, description, duration, amount, due_date FROM budget_items
        WHERE user_id = $1 AND archived_at IS NULL AND id = ANY($2::uuid[])`,
-      [session.user.id, parsed.data.ids]
+      [ownerId, parsed.data.ids]
     )
 
     const latest = await client.query<{ seq: string | null; balance: string | null }>(
       `SELECT seq, balance FROM transactions
        WHERE user_id = $1 ORDER BY seq DESC NULLS LAST, created_at DESC LIMIT 1`,
-      [session.user.id]
+      [ownerId]
     )
     let seq = latest.rows[0]?.seq != null ? Number(latest.rows[0].seq) : 0
     let balance = latest.rows[0]?.balance != null ? Number(latest.rows[0].balance) : 0
@@ -77,7 +79,7 @@ export async function POST(req: NextRequest) {
         `SELECT 1 FROM transactions
          WHERE user_id = $1 AND budget_item_id = $2 AND to_char(date, 'YYYY-MM') = $3
          LIMIT 1`,
-        [session.user.id, item.id, monthStr]
+        [ownerId, item.id, monthStr]
       )
       if ((dupe.rowCount ?? 0) > 0) {
         skipped++
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest) {
         `INSERT INTO transactions
            (user_id, is_manual, seq, amount, type, category, description, date, is_posted, balance, budget_item_id)
          VALUES ($1, true, $2, $3, 'expense', 'MONTHLY BILLS', $4, $5, false, $6, $7)`,
-        [session.user.id, seq, amount, item.description, dateForItem(item.due_date), balance, item.id]
+        [ownerId, seq, amount, item.description, dateForItem(item.due_date), balance, item.id]
       )
       posted++
     }

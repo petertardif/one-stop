@@ -3,15 +3,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const schema = z.object({ ids: z.array(z.string().uuid()).min(1) })
 
 // Mark selected active subscriptions as cancelled (move to the Cancelled tab).
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = schema.safeParse(await req.json())
   if (!parsed.success) {
@@ -22,7 +24,7 @@ export async function POST(req: NextRequest) {
     `UPDATE subscriptions SET cancelled_at = NOW(), updated_at = NOW()
      WHERE user_id = $1 AND id = ANY($2::uuid[]) AND cancelled_at IS NULL
      RETURNING id`,
-    [session.user.id, parsed.data.ids]
+    [ownerId, parsed.data.ids]
   )
   return NextResponse.json({ cancelled: result.rowCount })
 }

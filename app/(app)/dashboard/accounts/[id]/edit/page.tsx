@@ -1,3 +1,4 @@
+import { isParent } from '@/lib/roles'
 import { getServerSession } from 'next-auth'
 import { redirect, notFound } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
@@ -10,7 +11,7 @@ interface Props {
 
 export default async function EditAccountPage({ params }: Props) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') redirect('/dashboard')
+  if (!session || !isParent(session.user.role)) redirect('/dashboard')
 
   const result = await query(
     `SELECT id, name, institution, type, balance, interest_rate, minimum_payment

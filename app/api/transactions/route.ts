@@ -6,6 +6,7 @@ import { query } from '@/lib/db'
 import { resolveTimeZone } from '@/lib/timezone'
 import { giftBlurredSql, giftForcedSql, giftRecipientIdsSql } from '@/lib/gifts'
 import { COUNTS_TOWARD_WEEKLY, WEEKLY_BUDGET, weekStartExpr } from '@/lib/weeklyBudget'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const createSchema = z.object({
   account_id: z.string().uuid().nullable().optional(),
@@ -27,6 +28,7 @@ export async function GET(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const { searchParams } = new URL(req.url)
   const accountId = searchParams.get('account_id')
@@ -52,8 +54,9 @@ export async function GET(req: NextRequest) {
   // function inside the CTE always runs over the user's full ledger, keeping each
   // Fri–Thu week complete even when the view is filtered to a month/account.
   const conditions: string[] = []
-  const params: unknown[] = [session.user.id]
-  let paramIdx = 2
+  // $1 = household owner (whose rows), $2 = viewer (gift blur is per person).
+  const params: unknown[] = [ownerId, session.user.id]
+  let paramIdx = 3
 
   if (accountId) {
     conditions.push(`l.account_id = $${paramIdx++}`)
@@ -141,7 +144,7 @@ export async function GET(req: NextRequest) {
             l.date, l.is_posted, l.budget_flagged, l.budget_account, l.balance, l.seq, l.weekly_balance,
             l.notes, l.created_at, l.updated_at,
             ${giftRecipientIdsSql('l')} AS gift_recipient_ids,
-            (${giftForcedSql('l', '$1')} OR ${giftBlurredSql('l', '$1')}) AS gift_hidden,
+            (${giftForcedSql('l', '$2')} OR ${giftBlurredSql('l', '$2')}) AS gift_hidden,
             COUNT(*) OVER() AS total_count
      FROM ledger l
      LEFT JOIN accounts a ON a.id = l.account_id
@@ -157,9 +160,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const body = await req.json()
   const parsed = createSchema.safeParse(body)
@@ -176,7 +180,7 @@ export async function POST(req: NextRequest) {
      WHERE user_id = $1
      ORDER BY seq DESC NULLS LAST, created_at DESC
      LIMIT 1`,
-    [session.user.id]
+    [ownerId]
   )
   const prevSeq = latest.rows[0]?.seq != null ? Number(latest.rows[0].seq) : 0
   const prevBalance = latest.rows[0]?.balance != null ? Number(latest.rows[0].balance) : 0
@@ -192,7 +196,7 @@ export async function POST(req: NextRequest) {
      VALUES ($1, $2, true, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
      RETURNING id`,
     [
-      session.user.id,
+      ownerId,
       d.account_id ?? null,
       newSeq,
       d.amount,

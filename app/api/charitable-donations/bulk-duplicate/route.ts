@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { pool } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const schema = z.object({ ids: z.array(z.string().uuid()).min(1) })
 
@@ -21,9 +22,10 @@ interface SourceRow {
 // prefix, appended to the log tail (fresh sort_order). All other fields copied.
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = schema.safeParse(await req.json())
   if (!parsed.success) {
@@ -40,7 +42,7 @@ export async function POST(req: NextRequest) {
        FROM charitable_donations
        WHERE user_id = $1 AND id = ANY($2::uuid[])
        ORDER BY sort_order NULLS LAST, created_at ASC`,
-      [session.user.id, parsed.data.ids]
+      [ownerId, parsed.data.ids]
     )
 
     let duplicated = 0
@@ -52,7 +54,7 @@ export async function POST(req: NextRequest) {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
                  (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM charitable_donations WHERE user_id = $1))`,
         [
-          session.user.id, r.date, `Copy of: ${r.organization ?? ''}`.trimEnd(),
+          ownerId, r.date, `Copy of: ${r.organization ?? ''}`.trimEnd(),
           r.donor_name, r.donor_contact, r.amount, r.payment_method,
           r.goods_services_value, r.notes,
         ]

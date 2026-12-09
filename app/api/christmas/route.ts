@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { resolveTimeZone } from '@/lib/timezone'
+import { householdOwnerId } from '@/lib/household'
 import { giftBlurredSql, giftForcedSql, giftRecipientIdsSql } from '@/lib/gifts'
 
 // GET /api/christmas?year=YYYY&tz=IANA — one calendar year's XMAS ledger rows against
@@ -17,7 +18,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid year' }, { status: 400 })
   }
   const tz = resolveTimeZone(params.get('tz'))
-  const uid = session.user.id
+  const uid = await householdOwnerId()
+  const viewer = session.user.id
 
   const cur = await query<{ y: number }>(
     `SELECT EXTRACT(YEAR FROM (now() AT TIME ZONE $1::text))::int AS y`, [tz])
@@ -36,13 +38,13 @@ export async function GET(req: NextRequest) {
     `SELECT t.id, t.amount, t.description, to_char(t.date, 'YYYY-MM-DD') AS date, t.is_posted,
             t.notes, t.check_number, t.transferred_from_savings,
             ${giftRecipientIdsSql('t')} AS recipient_ids,
-            ${giftForcedSql('t', '$1')} AS forced_blur,
-            ${giftBlurredSql('t', '$1')} AS my_blur
+            ${giftForcedSql('t', '$3')} AS forced_blur,
+            ${giftBlurredSql('t', '$3')} AS my_blur
      FROM transactions t
      WHERE t.user_id = $1 AND t.category = 'XMAS'
        AND t.date >= make_date($2, 1, 1) AND t.date < make_date($2 + 1, 1, 1)
      ORDER BY t.seq DESC NULLS LAST, t.date DESC, t.created_at DESC`,
-    [uid, year])
+    [uid, year, viewer])
 
   const b = await query<{ amount: string }>(
     `SELECT amount FROM christmas_budgets WHERE user_id = $1 AND year = $2`, [uid, year])

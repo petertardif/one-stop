@@ -5,6 +5,7 @@ import { query } from '@/lib/db'
 import { resolveTimeZone } from '@/lib/timezone'
 import { getWeeklyBudget } from '@/lib/weeklyBudget'
 import { valueOnOrBefore } from '@/lib/snapshots'
+import { householdOwnerId } from '@/lib/household'
 
 // The dashboard is derived entirely from the feature modules (Investments, Debts,
 // Ledger, Budget, Subscriptions, Auto) — not the legacy `accounts` table. Net
@@ -52,8 +53,9 @@ function subtractMonths(day: string, months: number): string {
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const ownerId = await householdOwnerId()
 
-  const userId = session.user.id
+  const userId = ownerId
   const tz = resolveTimeZone(new URL(req.url).searchParams.get('tz'))
 
   const [invSnaps, debtSnaps, debtTermSnaps, cashFlow, monthlyAvg, nextMonthly, subs, auto, weekly] = await Promise.all([

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { resolveTimeZone } from '@/lib/timezone'
+import { householdOwnerId } from '@/lib/household'
 import {
   COUNTS_TOWARD_WEEKLY, WEEKLY_BUDGET, getWeeklyBudget, weekStartExpr,
 } from '@/lib/weeklyBudget'
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const params = new URL(req.url).searchParams
   const weekParam = params.get('week_start')
@@ -70,7 +72,7 @@ export async function GET(req: NextRequest) {
        AND l.date >= $2::date
        AND l.date < $2::date + 7
      ORDER BY l.seq DESC NULLS LAST, l.date DESC, l.created_at DESC`,
-    [session.user.id, weekStart]
+    [ownerId, weekStart]
   )
 
   const adjustments = await query(
@@ -78,11 +80,11 @@ export async function GET(req: NextRequest) {
      FROM weekly_budget_adjustments
      WHERE user_id = $1 AND week_start = $2::date
      ORDER BY created_at ASC`,
-    [session.user.id, weekStart]
+    [ownerId, weekStart]
   )
 
   // remaining/spent come from the one shared helper rather than being recomputed here.
-  const budget = await getWeeklyBudget(session.user.id, weekStart, tz)
+  const budget = await getWeeklyBudget(ownerId, weekStart, tz)
   const topUps = adjustments.rows.reduce((sum, a) => sum + Number(a.amount), 0)
 
   return NextResponse.json({

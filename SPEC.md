@@ -59,9 +59,12 @@ Compact tiles (first section on the page), each a link to its module: **This Wee
 
 ---
 
+### Household data sharing
+All financial data is **one shared household dataset**, stored under the admin's `user_id` (`householdOwnerId()` in `lib/household.ts`). Every signed-in user sees the same rows. **Parents** (admin, partner_admin) can add/edit/delete everywhere (`isParent` in `lib/roles.ts`); **partner** and **dependent** are view-only. Covers: Ledger (all tabs), Budget, Debts, Investments, Holdings, Watchlist / Too Hard, Subscriptions, Auto, Donations, Accounts and the Dashboard. Still per person: Christmas gift blur, meal ratings/favorites, profile, Contingency. Investing pages for partner/dependent remain behind the Settings `investing_access_<role>` toggle; Settings itself stays admin-only.
+
 ### 3. Ledgers (`/app/monthly`)
 
-The page is titled **Ledgers** and has three tabs (same `.account-tabs` pattern as /debts, local state, no URL param): **Ledger** (default — the full transaction ledger described below), **1k Weekly**, and **Christmas**. The shell — heading + tab strip — lives in `LedgerTabs.tsx`; each tab renders its own content component.
+The page is titled **Ledgers** and has four tabs (same `.account-tabs` pattern as /debts, local state, no URL param): **Ledger** (default — the full transaction ledger described below), **1k Weekly**, **Upcoming**, and **Christmas**. The shell — heading + tab strip — lives in `LedgerTabs.tsx`; each tab renders its own content component.
 
 #### Ledger tab
 
@@ -150,6 +153,19 @@ Rows are of two kinds, merged into one list:
 - **Top-ups** — each `weekly_budget_adjustments` row for the week, dated the week's Friday, described "1K allowance top-up", with the week's opening allowance (`$1,000 + top-ups`) in the balance column. Sorted to the **bottom**, since a top-up applies flat from the week's start rather than at a position in the running order. These are the **only editable rows on the tab** (admin): the ✎ opens a modal to correct the amount or move it to another week.
 
 **Selection** — checkboxes on both row kinds feed the Checkboxes Total card; selection survives changing weeks (the card's Clear resets it). There are **no bulk actions** on this tab.
+
+#### Upcoming tab
+`Upcoming.tsx` — a Subscriptions-style list of **expected** transactions that aren't in the ledger yet. **Household-shared** (`upcoming_transactions`, not per-user); **parents** (admin, partner_admin) write, everyone else views.
+
+- **Cards:** *Upcoming total* (signed sum of the shown rows, count, overdue count) + the shared Checkboxes Total card.
+- **Toolbar:** search (description/category/notes) · **Add** (primary) · **Move to Ledger** · **Duplicate** · **Delete** (bulk; Move and Delete confirm first).
+- **Columns:** select (+ grip drag handle) · Description (sortable) · Category (`ColumnFilter` multi) · Type (Credit/Debit) · Pay From (`BudgetAccountIcon`) · Expected Date (sortable; past dates tint the row and show an **Overdue** badge) · Amount (sortable; signed, green/red) · Notes (sticky-note tooltip) · Actions (edit → modal, delete).
+- **Order:** drag order (`sort_order`), then Expected Date; drag is disabled while sorted/searched/filtered.
+- **Add/Edit modal:** Expected date · Category (uppercase, ledger category suggestions; required) · Description (required) · Type · Amount (cash-register entry; required) · Pay from (N/A/Bank/Chase CC/BoA CC) · Notes. One-off only (no repeat).
+- **Duplicate:** exact copies (same date), appended to the end.
+- **Move to Ledger:** each selected item becomes an **unposted** transaction **dated today** (viewer's tz) in the **admin's** ledger, whoever clicks — appended to the checkbook (next `seq`, running balance) in one DB transaction — and is removed from Upcoming.
+
+**API:** `GET/POST /api/upcoming` · `PUT/DELETE /api/upcoming/[id]` · `POST /api/upcoming/bulk-delete|bulk-duplicate|reorder` `{ ids }` · `POST /api/upcoming/move-to-ledger` `{ ids, tz }`.
 
 #### Christmas tab
 
@@ -544,6 +560,7 @@ transactions        id, user_id (FK), account_id (FK nullable), plaid_transactio
 gift_recipients     id, name (unique, case-insensitive), color (#RRGGBB), sort_order, created_at
 transaction_gift_recipients transaction_id (FK cascade), recipient_id (FK cascade) — PK both
 transaction_blurs   transaction_id (FK cascade), user_id (FK cascade) — PK both (per-person eye toggle)
+upcoming_transactions id, description, category, type (income|expense), budget_account (bank|chase_cc|boa_cc|NULL), expected_date, amount (signed numeric), notes, sort_order, created_by, timestamps — household-shared (045)
 christmas_budgets   id, user_id (FK), year (int), amount (numeric) — UNIQUE (user_id, year)
 weekly_budget_adjustments id, user_id (FK), week_start (date — Friday that starts the Fri→Thu week), amount (numeric, signed — raises/lowers that week's 1K allowance), created_at, updated_at
 budget_items        id, user_id (FK), description, due_date (text, day-of-month "1"–"31"), pay_type (autopay|manual), duration (annual|monthly|biweekly|weekly), amount (native-cadence price), category (text, nullable — free-form budget taxonomy), sort_order (int — persisted manual drag order), archived_at (nullable, soft-archive), created_at, updated_at

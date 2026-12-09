@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 // Mass "Mark as…" update from the ledger toolbar. One field at a time across the
 // selected manual rows. Neither `is_posted` nor `budget_account` affects the
@@ -22,9 +23,10 @@ const schema = z.discriminatedUnion('field', [
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = schema.safeParse(await req.json())
   if (!parsed.success) {
@@ -38,7 +40,7 @@ export async function POST(req: NextRequest) {
     result = await query(
       `UPDATE transactions SET is_posted = $1, updated_at = now()
        WHERE user_id = $2 AND is_manual = true AND id = ANY($3::uuid[])`,
-      [value, session.user.id, ids]
+      [value, ownerId, ids]
     )
   } else {
     // budget_flagged stays in sync (= budget_account IS NOT NULL).
@@ -46,7 +48,7 @@ export async function POST(req: NextRequest) {
       `UPDATE transactions
        SET budget_account = $1, budget_flagged = ($1 IS NOT NULL), updated_at = now()
        WHERE user_id = $2 AND is_manual = true AND id = ANY($3::uuid[])`,
-      [value, session.user.id, ids]
+      [value, ownerId, ids]
     )
   }
 

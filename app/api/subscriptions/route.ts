@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { householdOwnerId, isParent } from '@/lib/household'
 
 const createSchema = z.object({
   category: z.string().nullable().optional(),
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const cancelled = new URL(req.url).searchParams.get('tab') === 'cancelled'
 
@@ -33,13 +35,13 @@ export async function GET(req: NextRequest) {
      FROM subscriptions
      WHERE user_id = $1 AND cancelled_at IS ${cancelled ? 'NOT NULL' : 'NULL'}
      ORDER BY ${cancelled ? 'cancelled_at DESC' : 'sort_order NULLS LAST, created_at ASC'}`,
-    [session.user.id]
+    [ownerId]
   )
 
   const cats = await query<{ category: string }>(
     `SELECT DISTINCT category FROM subscriptions
      WHERE user_id = $1 AND category IS NOT NULL ORDER BY category`,
-    [session.user.id]
+    [ownerId]
   )
 
   return NextResponse.json({ rows: rows.rows, categories: cats.rows.map((r) => r.category) })
@@ -47,9 +49,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
+  if (!session || !isParent(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const ownerId = await householdOwnerId()
 
   const parsed = createSchema.safeParse(await req.json())
   if (!parsed.success) {
@@ -65,7 +68,7 @@ export async function POST(req: NextRequest) {
              (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM subscriptions WHERE user_id = $1))
      RETURNING id`,
     [
-      session.user.id,
+      ownerId,
       d.category ?? null,
       d.service,
       d.company ?? null,

@@ -1,5 +1,6 @@
 'use client'
 
+import { isParent } from '@/lib/roles'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Pencil, Check, X, Copy, Trash2, ChevronUp, ChevronDown, Search, Plus } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -41,7 +42,7 @@ const money = (v: string | null) => (v != null ? `$${parseFloat(v).toFixed(2)}` 
 
 export function AutoTable({ role }: { role: string }) {
   const qc = useQueryClient()
-  const canWrite = role === 'admin'
+  const canWrite = isParent(role)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm())

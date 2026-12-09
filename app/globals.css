@@ -4181,3 +4181,8 @@ button.meal-chip { cursor: pointer; }
 .gift-eye { display: inline-grid; place-items: center; width: 26px; height: 26px; }
 .gift-eye svg { max-width: none; flex: none; }
 .gift-eye--locked { color: var(--text-subtle); }
+
+/* ───────────── Ledger › Upcoming ───────────── */
+.ledger-table tr.upcoming-overdue > td { background: rgba(168, 68, 46, 0.06); }
+.upcoming-date { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.upcoming-actions { white-space: nowrap; }

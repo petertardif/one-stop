@@ -1,5 +1,6 @@
 'use client'
 
+import { isParent } from '@/lib/roles'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Pencil, Check, X, Ban, ArchiveRestore, Trash2, ChevronUp, ChevronDown, Search, Plus, Copy } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -75,7 +76,7 @@ const pricePayload = (v: string) => (v.trim() === '' ? null : parseFloat(v))
 
 export function SubscriptionsTable({ role }: { role: string }) {
   const qc = useQueryClient()
-  const canWrite = role === 'admin'
+  const canWrite = isParent(role)
   const [tab, setTab] = useState<Tab>('active')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [editingId, setEditingId] = useState<string | null>(null)
