@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { isParent } from '@/lib/roles'
 import { MonthlyLedger } from './MonthlyLedger'
 import { Weekly1K } from './Weekly1K'
 import { Christmas } from './Christmas'
@@ -40,13 +41,15 @@ export function LedgerTabs({
         <button className={tab === 'ledger' ? 'active' : ''} onClick={() => setTab('ledger')}>Ledger</button>
         <button className={tab === 'weekly' ? 'active' : ''} onClick={() => setTab('weekly')}>1k Weekly</button>
         <button className={tab === 'upcoming' ? 'active' : ''} onClick={() => setTab('upcoming')}>Upcoming</button>
-        <button className={tab === 'christmas' ? 'active' : ''} onClick={() => setTab('christmas')}>Christmas</button>
+        {isParent(role) && (
+          <button className={tab === 'christmas' ? 'active' : ''} onClick={() => setTab('christmas')}>Christmas</button>
+        )}
       </div>
 
       {tab === 'ledger' && <MonthlyLedger accounts={accounts} initialPeriod={initialPeriod} role={role} />}
       {tab === 'weekly' && <Weekly1K role={role} />}
       {tab === 'upcoming' && <Upcoming role={role} />}
-      {tab === 'christmas' && <Christmas role={role} />}
+      {tab === 'christmas' && isParent(role) && <Christmas role={role} />}
     </div>
   )
 }

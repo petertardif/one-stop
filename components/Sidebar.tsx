@@ -54,6 +54,7 @@ const INVESTING_SUB_ITEMS = [
 
 const EVERYDAY_SUB_ITEMS = [
   { label: 'Meals', href: '/meals' },
+  { label: 'Christmas', href: '/christmas' },
 ]
 
 interface SidebarProps {

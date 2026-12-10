@@ -64,7 +64,7 @@ All financial data is **one shared household dataset**, stored under the admin's
 
 ### 3. Ledgers (`/app/monthly`)
 
-The page is titled **Ledgers** and has four tabs (same `.account-tabs` pattern as /debts, local state, no URL param): **Ledger** (default — the full transaction ledger described below), **1k Weekly**, **Upcoming**, and **Christmas**. The shell — heading + tab strip — lives in `LedgerTabs.tsx`; each tab renders its own content component.
+The page is titled **Ledgers** and has four tabs (same `.account-tabs` pattern as /debts, local state, no URL param): **Ledger** (default — the full transaction ledger described below), **1k Weekly**, **Upcoming**, and **Christmas** (Christmas is **parents only**; hidden from partner/dependent). The shell — heading + tab strip — lives in `LedgerTabs.tsx`; each tab renders its own content component.
 
 #### Ledger tab
 
@@ -467,7 +467,13 @@ A log of stocks the user has researched and consciously passed on, so they are n
 
 ### 5. Everyday Living (`/app/meals`)
 
-Sidebar group **Everyday Living** (between Investing and Contingency Plan), visible to **every role**. Sub-links: **Meals**.
+Sidebar group **Everyday Living** (between Investing and Contingency Plan), visible to **every role**. Sub-links: **Meals**, **Christmas**.
+
+#### Christmas (`/christmas`)
+Tabs (`ChristmasClient.tsx`): **Xmas Finances** · **Santa's List** · **Wishlist** for parents (default Xmas Finances); partner/dependent see **Wishlist only** (default). Topbar shows the mirrored Santa-at-desk art (`public/christmas/santa-desk.png`) at far left on this route only.
+- **Xmas Finances** = the Ledgers › Christmas component reused (`monthly/Christmas.tsx`, controlled `year`). Data + year chip are shared via `useChristmas(year)` / `ChristmasYearPicker` (`christmas/useChristmas.tsx`); the selected year is shared with Santa's List.
+- **Santa's List** — one white "paper" card per Gift For person (airmail stripe border, script name in the person's pill color, handwritten items with dotted leaders, double-ruled Total + count), held by two SVG mittens (`Mittens.tsx`). Grouping is `groupGiftsByPerson` (`lib/gifts.ts`): a multi-recipient gift is listed at **full price** on each card; order **Lennox, Tanner, Stella, Melissa, Peter**, then A–Z, then an **Unassigned** card (no Gift For). Priority people always show (empty = "Nothing on the list yet"); others only with gifts. Posted + unposted rows. The viewer's own card shows "Shhh… it's a surprise!" and blurs items via the ledger's forced blur (count + total visible). Fonts: Mountains of Christmas + Caveat (`next/font`). One column below 640px.
+- **Wishlist** — placeholder (to be built).
 
 #### Meals (`/meals`)
 
@@ -617,6 +623,7 @@ contacts            id, name, role, firm, phone, email, notes, created_at, updat
 /investing/watchlist/[ticker]
 /investing/too-hard
 
+/christmas                    (Everyday Living > Christmas — Xmas Finances | Santa's List | Wishlist; Wishlist only for partner/dependent)
 /meals                        (Everyday Living > Meals — Weekly Menu | Recipes | Grocery List; all roles)
 /meals/recipes/[id]           (a meal's recipe page)
 
@@ -627,7 +634,7 @@ contacts            id, name, role, firm, phone, email, notes, created_at, updat
 /contingency/vault/[category]
 /contingency/print
 
-/monthly                     (sidebar "Financials" > "Ledger"; page title "Ledgers", tabs: Ledger | 1k Weekly | Christmas)
+/monthly                     (sidebar "Financials" > "Ledger"; page title "Ledgers", tabs: Ledger | 1k Weekly | Upcoming | Christmas (parents))
 /budget                      (Financials > "Budget" — line-item budget table)
 /debts                       (Financials > "Debts" — Short Term / Long Term / Paid Off ledger)
 /subscriptions               (Financials > "Subscriptions" — Active / Cancelled ledger)

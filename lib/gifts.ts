@@ -50,3 +50,53 @@ export const giftBlurredSql = (tx: string, viewer: string) =>
 export const giftRecipientIdsSql = (tx: string) =>
   `COALESCE((SELECT array_agg(tg.recipient_id::text) FROM transaction_gift_recipients tg
              WHERE tg.transaction_id = ${tx}.id), '{}')`
+
+/** Santa's List card order: kids, then parents, then everyone else A–Z. */
+export const SANTA_PRIORITY = ['Lennox', 'Tanner', 'Stella', 'Melissa', 'Peter']
+
+export interface GiftItem { id: string; description: string; price: number; hidden: boolean }
+export interface PersonGifts {
+  /** null = the "Unassigned" card (XMAS rows with no Gift For). */
+  recipient: GiftRecipient | null
+  items: GiftItem[]
+  total: number
+}
+
+interface GroupableTx {
+  id: string
+  amount: string
+  description: string | null
+  recipient_ids: string[]
+  forced_blur: boolean
+  my_blur: boolean
+}
+
+/**
+ * Group a year's XMAS rows into one card per Gift For person. A gift for several
+ * people is listed at full price on each card. Priority people always get a card;
+ * others only when they have gifts. Unassigned rows go on a final card.
+ */
+export function groupGiftsByPerson(txs: GroupableTx[], recipients: GiftRecipient[]): PersonGifts[] {
+  const byId = new Map<string, PersonGifts>()
+  const unassigned: PersonGifts = { recipient: null, items: [], total: 0 }
+  const add = (card: PersonGifts, t: GroupableTx) => {
+    const price = Math.abs(parseFloat(t.amount))
+    card.items.push({ id: t.id, description: t.description ?? '', price, hidden: t.forced_blur || t.my_blur })
+    card.total += price
+  }
+  for (const r of recipients) byId.set(r.id, { recipient: r, items: [], total: 0 })
+  for (const t of txs) {
+    const cards = t.recipient_ids.map((id) => byId.get(id)).filter((c): c is PersonGifts => Boolean(c))
+    if (cards.length === 0) add(unassigned, t)
+    else cards.forEach((c) => add(c, t))
+  }
+  const rank = (name: string) => {
+    const i = SANTA_PRIORITY.findIndex((p) => p.toLowerCase() === name.toLowerCase())
+    return i === -1 ? SANTA_PRIORITY.length : i
+  }
+  const cards = Array.from(byId.values())
+    .filter((c) => c.items.length > 0 || rank(c.recipient!.name) < SANTA_PRIORITY.length)
+    .sort((a, b) => rank(a.recipient!.name) - rank(b.recipient!.name)
+      || a.recipient!.name.localeCompare(b.recipient!.name))
+  return unassigned.items.length > 0 ? [...cards, unassigned] : cards
+}

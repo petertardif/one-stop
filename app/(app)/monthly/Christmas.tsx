@@ -2,69 +2,39 @@
 
 import { isParent } from '@/lib/roles'
 import { useEffect, useRef, useState } from 'react'
-import { Check, Pencil, CalendarDays, StickyNote, Banknote, Eye, EyeOff, Lock } from 'lucide-react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Check, Pencil, StickyNote, Banknote, Eye, EyeOff, Lock } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Spinner } from '@/components/Spinner'
 import { RecordModal, ModalField } from '@/components/RecordModal'
-import { ColumnFilter } from '@/components/ColumnFilter'
 import { Tooltip } from '@/components/Tooltip'
 import { CheckboxesTotalCard, useRowSelection } from '@/components/CheckboxesTotal'
 import { formatMoneyCents, money } from '@/lib/format'
 import { canEditGifts } from '@/lib/gifts'
-import { userTz } from './weeks'
+import { ChristmasYearPicker, useChristmas, XmasTransaction } from '../christmas/useChristmas'
 import { GiftForCell } from './GiftFor'
-
-interface XmasTransaction {
-  id: string
-  amount: string
-  description: string | null
-  date: string
-  is_posted: boolean
-  notes: string | null
-  check_number: string | null
-  transferred_from_savings: boolean
-  recipient_ids: string[]
-  /** A gift for this viewer: always blurred, eye locked. */
-  forced_blur: boolean
-  /** This viewer's own eye toggle. */
-  my_blur: boolean
-}
-
-interface ChristmasResponse {
-  year: number
-  current_year: number
-  years: number[]
-  budget: number
-  spent: number
-  remaining: number
-  transactions: XmasTransaction[]
-}
 
 const COL_COUNT = 9
 
 // Ledgers > Christmas: one calendar year's XMAS rows against that year's editable
 // budget. Rows are read-only except the "Transferred from Savings?" tracker.
-export function Christmas({ role }: { role: string }) {
+export function Christmas({ role, year: controlledYear, onYearChange }: {
+  role: string
+  /** Optional controlled year (Christmas page shares it with Santa's List). */
+  year?: number | null
+  onYearChange?: (year: number) => void
+}) {
   const qc = useQueryClient()
   const canWrite = isParent(role)
   const canGifts = canEditGifts(role)
-  const [year, setYear] = useState<number | null>(null)
+  const [localYear, setLocalYear] = useState<number | null>(null)
+  const year = controlledYear !== undefined ? controlledYear : localYear
+  const setYear = onYearChange ?? setLocalYear
   const selection = useRowSelection()
   const headerCheckboxRef = useRef<HTMLInputElement>(null)
   const budgetDialogRef = useRef<HTMLDialogElement>(null)
   const [budgetInput, setBudgetInput] = useState('')
 
-  const { data, isLoading } = useQuery<ChristmasResponse>({
-    queryKey: ['christmas', year],
-    queryFn: async () => {
-      const params = new URLSearchParams({ tz: userTz() })
-      if (year !== null) params.set('year', String(year))
-      const res = await fetch(`/api/christmas?${params}`)
-      if (!res.ok) throw new Error('Failed to fetch Christmas ledger')
-      return res.json()
-    },
-  })
-  const shownYear = year ?? data?.year ?? new Date().getFullYear()
+  const { data, isLoading, shownYear } = useChristmas(year)
 
   const saveBudget = useMutation({
     mutationFn: async (amount: number) => {
@@ -123,11 +93,6 @@ export function Christmas({ role }: { role: string }) {
     if (headerCheckboxRef.current) headerCheckboxRef.current.indeterminate = someSelected && !allSelected
   }, [someSelected, allSelected])
 
-  const yearOptions = (data?.years ?? [shownYear]).map((y) => ({
-    value: String(y),
-    label: `${y}${y === data?.current_year ? ' (this year)' : ''}`,
-  }))
-
   const openBudget = () => {
     setBudgetInput((data?.budget ?? 0).toFixed(2))
     budgetDialogRef.current?.showModal()
@@ -163,15 +128,7 @@ export function Christmas({ role }: { role: string }) {
         </div>
 
         <div className="ledger-controls">
-          <ColumnFilter
-            label={String(shownYear)}
-            mode="single"
-            options={yearOptions}
-            selected={[String(shownYear)]}
-            onChange={(next) => setYear(next[0] ? Number(next[0]) : shownYear)}
-            icon={<CalendarDays size={14} />}
-            triggerClassName="filter-chip"
-          />
+          <ChristmasYearPicker data={data} shownYear={shownYear} onChange={setYear} />
         </div>
       </div>
 

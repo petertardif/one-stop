@@ -4276,3 +4276,149 @@ button.meal-chip { cursor: pointer; }
 .car-detail__blank { color: var(--text-muted); font-weight: 400; }
 .car-detail__notes { white-space: pre-wrap; font-size: var(--font-size-sm); }
 .car-detail__services .ledger-table-wrap { max-height: none; }
+
+/* === EVERYDAY LIVING › CHRISTMAS === */
+:root {
+  --santa-red: #D7262E;
+  --santa-blue: #3BB3E0;
+  --santa-paper: #FFFFFF;
+  --santa-ink: #2B2B2B;
+  --santa-ink-soft: #6B6B6B;
+  --santa-rule: #D9D4CC;
+  --santa-shadow: 0 1px 2px rgba(60, 40, 20, 0.12), 0 6px 14px rgba(60, 40, 20, 0.12), 0 18px 36px rgba(60, 40, 20, 0.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --santa-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.45), 0 20px 40px rgba(0, 0, 0, 0.35);
+  }
+}
+:root[data-theme="dark"] {
+  --santa-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.45), 0 20px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Santa-at-desk art: mirrored, left side of the topbar, sized to the bar. */
+.topbar__xmas-art {
+  height: calc(var(--header-height) - 6px);
+  width: auto;
+  transform: scaleX(-1);
+  pointer-events: none;
+  user-select: none;
+}
+.topbar__user { margin-left: auto; }
+
+.santas-list__title {
+  font-family: var(--font-santa-title), cursive;
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--santa-red);
+  text-align: center;
+  margin: var(--spacing-sm) 0 var(--spacing-lg);
+}
+.santas-list__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 56px 40px;
+  padding: 0 28px 72px;
+}
+
+.santa-card {
+  --santa-name: var(--santa-red);
+  position: relative;
+  transform: rotate(-0.6deg);
+  transition: transform 0.2s ease;
+}
+.santa-card:nth-child(even) { transform: rotate(0.6deg); }
+.santa-card:hover { transform: rotate(0deg) translateY(-3px); }
+
+/* White paper with an airmail stripe border. */
+.santa-card__paper {
+  position: relative;
+  min-height: 220px;
+  padding: 22px 22px 18px;
+  background:
+    linear-gradient(var(--santa-paper), var(--santa-paper)) padding-box,
+    repeating-linear-gradient(-45deg,
+      var(--santa-red) 0 10px, var(--santa-paper) 10px 16px,
+      var(--santa-blue) 16px 26px, var(--santa-paper) 26px 32px) border-box;
+  border: 8px solid transparent;
+  border-radius: 6px;
+  box-shadow: var(--santa-shadow);
+  color: var(--santa-ink);
+}
+.santa-card__surprise {
+  margin: 0 0 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(215, 38, 46, 0.1);
+  color: var(--santa-red);
+  font-family: var(--font-santa-hand), cursive;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: center;
+}
+.santa-card__name {
+  font-family: var(--font-santa-title), cursive;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--santa-name);
+  text-align: center;
+  margin-bottom: 10px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+}
+.santa-card--unassigned .santa-card__name { color: var(--santa-ink-soft); }
+.santa-card__items { list-style: none; margin: 0; padding: 0; }
+.santa-card__item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 0;
+  font-family: var(--font-santa-hand), cursive;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  border-bottom: 1px solid var(--santa-rule);
+}
+.santa-card__desc { min-width: 0; overflow-wrap: anywhere; }
+.santa-card__leader { flex: 1; min-width: 12px; border-bottom: 2px dotted var(--santa-rule); transform: translateY(-4px); }
+.santa-card__price { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.santa-card__empty {
+  font-family: var(--font-santa-hand), cursive;
+  font-size: 1.2rem;
+  color: var(--santa-ink-soft);
+  text-align: center;
+  padding: 12px 0;
+}
+.santa-card__total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 3px double var(--santa-ink);
+  font-weight: 700;
+  font-size: 1rem;
+}
+.santa-card__count { font-weight: 400; color: var(--santa-ink-soft); font-size: 0.85rem; }
+
+/* Mittens grip the bottom corners; thumbs overlap the paper. */
+.santa-mitten {
+  position: absolute;
+  bottom: -70px;
+  width: 78px;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(60, 20, 20, 0.28));
+}
+.santa-mitten--left { left: -34px; transform: rotate(14deg); }
+.santa-mitten--right { right: -34px; transform: scaleX(-1) rotate(14deg); }
+
+.wishlist-placeholder { padding: var(--spacing-xl, 48px) var(--spacing-lg); }
+
+@media (max-width: 640px) {
+  .santas-list__title { font-size: 1.8rem; }
+  .santas-list__grid { grid-template-columns: 1fr; gap: 64px; padding: 0 26px 64px; }
+  .santa-mitten { width: 64px; bottom: -58px; }
+  .santa-mitten--left { left: -28px; }
+  .santa-mitten--right { right: -28px; }
+  .topbar__xmas-art { height: calc(var(--header-height) - 14px); }
+}

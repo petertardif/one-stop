@@ -4,6 +4,8 @@ import { signOut } from 'next-auth/react'
 import { useBusyHold } from '@/components/BusyOverlay'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 import { LogOut, Settings, Camera, Menu } from 'lucide-react'
 import { useMobileNav } from '@/components/MobileNavContext'
 
@@ -15,6 +17,8 @@ interface TopbarProps {
 
 export function Topbar({ firstName, email, avatarUrl: initialAvatarUrl }: TopbarProps) {
   const { toggle: toggleMobileNav } = useMobileNav()
+  const pathname = usePathname()
+  const isChristmas = pathname === '/christmas' || pathname.startsWith('/christmas/')
   const [open, setOpen] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatarUrl)
   const [uploading, setUploading] = useState(false)
@@ -67,6 +71,10 @@ export function Topbar({ firstName, email, avatarUrl: initialAvatarUrl }: Topbar
       >
         <Menu size={22} />
       </button>
+
+      {isChristmas && (
+        <Image src="/christmas/santa-desk.png" alt="" width={500} height={312} priority className="topbar__xmas-art" />
+      )}
 
       {uploadError && (
         <p className="topbar__upload-error">{uploadError}</p>
