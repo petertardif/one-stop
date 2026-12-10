@@ -10,6 +10,8 @@ import { MultiSelect } from '@/components/MultiSelect'
 import { Tooltip } from '@/components/Tooltip'
 import { formatMoneyCents } from '@/lib/format'
 import { DragHandle, useDragHandle } from '@/components/DragHandle'
+import { CarCards } from './CarCards'
+import { useCars } from './useCars'
 
 type SortKey = 'date' | 'car' | 'description' | 'cost' | 'performed_by'
 
@@ -158,6 +160,18 @@ export function AutoTable({ role }: { role: string }) {
   })
 
   const rows = data?.rows ?? []
+  const { data: carsData } = useCars()
+  // Car picker: active cars, plus the row's current car if it has since been sold.
+  const carChoices = (current: string) => {
+    const names = (carsData?.cars ?? []).filter((c) => !c.archived_at).map((c) => c.name)
+    return current && !names.includes(current) ? [current, ...names] : names
+  }
+  const carSelect = (value: string, onChange: (v: string) => void, autoFocus = false) => (
+    <select value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} aria-label="Car">
+      <option value="" disabled>Select a car…</option>
+      {carChoices(value).map((c) => <option key={c} value={c}>{c}</option>)}
+    </select>
+  )
 
   // Filter option lists derive from the full row set.
   const carOptions = useMemo(
@@ -275,7 +289,7 @@ export function AutoTable({ role }: { role: string }) {
         <input type="date" value={state.date} onChange={(e) => set({ ...state, date: e.target.value })} />
       </td>
       <td>
-        <input value={state.car} onChange={(e) => set({ ...state, car: e.target.value })} placeholder="Car" />
+        {carSelect(state.car, (car) => set({ ...state, car }))}
       </td>
       <td>
         <input value={state.description} onChange={(e) => set({ ...state, description: e.target.value })} placeholder="Service description" />
@@ -293,6 +307,7 @@ export function AutoTable({ role }: { role: string }) {
     <div className="monthly-ledger">
       <div className="ledger-header">
         <h1>Auto</h1>
+        <CarCards />
 
         <div className="ledger-controls">
           <MultiSelect label="Cars" options={carOptions} selected={carFilter} onChange={setCarFilter} />
@@ -424,8 +439,7 @@ export function AutoTable({ role }: { role: string }) {
           <input type="date" value={newRow.date} onChange={(e) => setNewRow({ ...newRow, date: e.target.value })} />
         </ModalField>
         <ModalField label="Car">
-          <input value={newRow.car} autoFocus placeholder="Car"
-            onChange={(e) => setNewRow({ ...newRow, car: e.target.value })} />
+          {carSelect(newRow.car, (car) => setNewRow({ ...newRow, car }), true)}
         </ModalField>
         <ModalField label="Service description" full>
           <input value={newRow.description} placeholder="Service description"

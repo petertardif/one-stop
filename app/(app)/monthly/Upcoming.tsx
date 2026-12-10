@@ -221,11 +221,13 @@ export function Upcoming({ role }: { role: string }) {
           <div className="weekly-budget-card">
             <div className="weekly-budget-card__info">
               <span className="weekly-budget-card__label">Upcoming total</span>
-              <span className="weekly-budget-card__range">
+              <span className="weekly-budget-card__range weekly-budget-card__range--matched">
                 {plural(rows.length)}{overdueCount > 0 ? ` · ${overdueCount} overdue` : ''}
               </span>
             </div>
-            <div className={`weekly-budget-card__amount${total < 0 ? ' negative' : ''}`}>{money(total)}</div>
+            <div className={`weekly-budget-card__amount${total < 0 ? ' negative' : ''}`}>{money(total)}
+              <span className="weekly-budget-card__amount-label">total</span>
+            </div>
           </div>
           <CheckboxesTotalCard selection={selection} />
         </div>
@@ -299,9 +301,11 @@ export function Upcoming({ role }: { role: string }) {
                   onDrop={reorderable ? () => handleDrop(r.id) : undefined}
                   onDragEnd={reorderable ? () => { setDragId(null); disarm() } : undefined}>
                   <td className="col-center">
-                    {reorderable && <DragHandle onArm={() => arm(r.id)} />}
-                    <input type="checkbox" checked={selection.has(r.id)} onChange={() => selection.toggle(selectable(r))}
-                      aria-label={`Select ${r.description}`} />
+                    <span className="row-check">
+                      {reorderable && <DragHandle onArm={() => arm(r.id)} />}
+                      <input type="checkbox" checked={selection.has(r.id)} onChange={() => selection.toggle(selectable(r))}
+                        aria-label={`Select ${r.description}`} />
+                    </span>
                   </td>
                   <td className="desc-col">{r.description}</td>
                   <td>{r.category}</td>

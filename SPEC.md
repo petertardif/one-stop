@@ -278,6 +278,8 @@ A subscriptions ledger under the Financials sidebar group, mirroring the Debts p
 
 A vehicle service/maintenance log under the Financials sidebar group. Admin read/write; partner/dependent read-only. One row per service event; **no running balance** (costs are plain positive amounts).
 
+**Car cards** (above the log): one photo card per household car (`cars` table, migration `046_cars.sql`) showing Year · Make · Model; **Add car** opens the car modal, **Show sold** reveals archived cars. Clicking a card opens **`/auto/cars/[id]`** — a single page with the photo, Identification (year/make/model/trim/color/VIN/plate), Tires & fluids (tire size/pressure, oil type/capacity, wiper sizes), Ownership (purchase date/price, mileage, insurance policy #, registration renewal), Notes, and that car's service history + total, plus **Edit**, **Mark sold / not sold** (soft archive via `archived_at`) and **Back to Auto**. Any signed-in member can add/edit/archive cars. Photos are resized client-side to ≤1200px JPEG and stored inline (`cars.photo` bytea, ≤3MB), served by `GET /api/cars/[id]/photo?v=<photo_updated_at>`. Service rows link to a car **by name** (`auto_services.car = cars.name`, unique per household); renaming a car updates its service rows in the same transaction. The Car field in the Add modal / inline edit is a **dropdown of active cars** (plus the row's current car if sold).
+
 **No tabs.** Instead three filters sit in the controls row:
 - **Cars** — multiselect dropdown (checkbox list; empty = all cars). Options derived from existing rows.
 - **Years** — multiselect dropdown (empty = all years). Options derived from the year of each row's date.
@@ -299,6 +301,10 @@ A vehicle service/maintenance log under the Financials sidebar group. Admin read
 - `DELETE /api/auto/[id]` — delete a row (admin)
 - `POST /api/auto/bulk-duplicate` — `{ ids }`; copy rows (admin, transactional)
 - `POST /api/auto/reorder` — `{ ids }`; rewrite `sort_order` to the new display order (admin)
+- `GET/POST /api/cars` — list (active first) / create a car (409 on duplicate name)
+- `GET/PUT /api/cars/[id]` — details + service history / update (rename cascades to `auto_services.car`)
+- `PUT /api/cars/[id]/archive` — `{ archived }`
+- `GET/PUT/DELETE /api/cars/[id]/photo` — serve / upload `{ mime, data(base64) }` / remove
 
 ### 3.5 Charitable Donations (`/app/donations`)
 

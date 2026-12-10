@@ -8,6 +8,9 @@
   margin: 0;
 }
 
+/* Restore the UA centering the margin reset strips from modal dialogs. */
+dialog { margin: auto; }
+
 html, body {
   height: 100%;
 }
@@ -4184,5 +4187,92 @@ button.meal-chip { cursor: pointer; }
 
 /* ───────────── Ledger › Upcoming ───────────── */
 .ledger-table tr.upcoming-overdue > td { background: rgba(168, 68, 46, 0.06); }
+.row-check { display: inline-flex; align-items: center; justify-content: center; gap: 4px; vertical-align: middle; }
+.row-check .drag-handle { margin-right: 0; }
+.row-check input { margin: 0; }
+.weekly-budget-card__range--matched { margin-top: 2px; padding: 1px 0; line-height: normal; }
 .upcoming-date { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .upcoming-actions { white-space: nowrap; }
+
+/* === AUTO › CARS === */
+.car-cards-section { margin-bottom: var(--spacing-md); }
+.car-cards__actions { margin-bottom: var(--spacing-sm); }
+.car-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--spacing-md);
+}
+.car-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-primary);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.car-card:hover { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); transform: translateY(-2px); }
+.car-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.car-card--sold { opacity: 0.65; }
+.car-card__photo { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--surface-secondary, rgba(0, 0, 0, 0.04)); }
+.car-card__img { object-fit: cover; }
+.car-photo--empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+.car-photo--empty svg { max-width: none; }
+.car-card__body { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; }
+.car-card__title { font-weight: 600; }
+
+.car-photo-field__row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.car-photo-field__preview { width: 160px; height: 100px; object-fit: cover; border-radius: var(--radius-sm); }
+.car-photo-field__pick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.car-photo-field__pick input { display: none; }
+.car-photo-field .btn-sm { display: inline-flex; align-items: center; gap: 6px; }
+
+.car-detail { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.car-detail__back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; text-decoration: none; }
+.car-detail__hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--spacing-lg); }
+.car-detail__photo {
+  position: relative;
+  display: block;
+  width: min(420px, 100%);
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-secondary, rgba(0, 0, 0, 0.04));
+}
+.car-detail__heading { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-sm); }
+.car-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--spacing-md);
+}
+.car-detail__card {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-primary);
+}
+.car-detail__card h2 { font-size: 1rem; margin-bottom: var(--spacing-sm); }
+.car-detail__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--surface-border);
+  font-size: var(--font-size-sm);
+}
+.car-detail__row:last-child { border-bottom: none; }
+.car-detail__row dt { color: var(--text-secondary); }
+.car-detail__row dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; user-select: all; }
+.car-detail__blank { color: var(--text-muted); font-weight: 400; }
+.car-detail__notes { white-space: pre-wrap; font-size: var(--font-size-sm); }
+.car-detail__services .ledger-table-wrap { max-height: none; }
