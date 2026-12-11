@@ -4318,6 +4318,7 @@ button.meal-chip { cursor: pointer; }
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 56px 40px;
+  align-items: start;
   padding: 0 28px 72px;
 }
 
