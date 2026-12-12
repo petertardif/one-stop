@@ -48,9 +48,9 @@ export function useChristmas(year: number | null) {
   return { ...q, shownYear }
 }
 
-/** The year filter-chip used on every Christmas view. */
+/** The year filter-chip used on every Christmas view (Finances, Santa's List, Wishlist). */
 export function ChristmasYearPicker({ data, shownYear, onChange }: {
-  data: ChristmasResponse | undefined
+  data: Pick<ChristmasResponse, 'years' | 'current_year'> | undefined
   shownYear: number
   onChange: (year: number) => void
 }) {

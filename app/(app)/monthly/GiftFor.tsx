@@ -51,8 +51,16 @@ export function GiftPills({ ids, all }: { ids: string[]; all: GiftRecipient[] })
  * Multi-select of Gift For names: a checkbox per name, plus a type-in box + color picker to add a new name (auto-selected).
  */
 export function GiftForPicker({
-  value, onChange, canEdit,
-}: { value: string[]; onChange: (ids: string[]) => void; canEdit: boolean }) {
+  value, onChange, canEdit, single = false, allowAdd = canEdit,
+}: {
+  value: string[]
+  onChange: (ids: string[]) => void
+  canEdit: boolean
+  /** Pick at most one name (e.g. Wishlist owner); clicking the chosen one clears it. */
+  single?: boolean
+  /** Show the add-a-name box (adding names is parents-only on the API). */
+  allowAdd?: boolean
+}) {
   const qc = useQueryClient()
   const { data: all = [] } = useGiftRecipients()
   const [name, setName] = useState('')
@@ -77,12 +85,15 @@ export function GiftForPicker({
     },
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['gift-recipients'] })
-      if (!value.includes(r.id)) onChange([...value, r.id])
+      if (single) onChange([r.id])
+      else if (!value.includes(r.id)) onChange([...value, r.id])
       setName('')
     },
   })
 
-  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
+  const toggle = (id: string) => onChange(value.includes(id)
+    ? value.filter((v) => v !== id)
+    : single ? [id] : [...value, id])
   const trimmed = name.trim()
   const duplicate = trimmed !== '' && all.some((r) => r.name.toLowerCase() === trimmed.toLowerCase())
   const canAdd = trimmed !== '' && !duplicate && !add.isPending
@@ -100,7 +111,7 @@ export function GiftForPicker({
           </li>
         ))}
       </ul>
-      {canEdit && (
+      {canEdit && allowAdd && (
         // Not a <form>: this picker also renders inside the transaction modal's form.
         <div className="gift-picker__add">
           <input type="text" placeholder="Add a name…" value={name} maxLength={60}

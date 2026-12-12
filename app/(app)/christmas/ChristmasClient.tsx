@@ -34,7 +34,7 @@ export function ChristmasClient({ role, viewerFirstName }: { role: string; viewe
 
       {parent && tab === 'finances' && <Christmas role={role} year={year} onYearChange={setYear} />}
       {parent && tab === 'santa' && <SantasList year={year} onYearChange={setYear} viewerFirstName={viewerFirstName} />}
-      {tab === 'wishlist' && <Wishlist />}
+      {tab === 'wishlist' && <Wishlist role={role} year={year} onYearChange={setYear} />}
     </div>
   )
 }

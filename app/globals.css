@@ -4317,10 +4317,12 @@ button.meal-chip { cursor: pointer; }
 .santas-list__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 56px 40px;
+  gap: 32px 28px;
   align-items: start;
-  padding: 0 28px 72px;
+  padding: 0 4px 32px;
 }
+/* Extra room around cards so the mittens never collide. */
+.santas-list__grid--mittens { gap: 56px 40px; padding: 0 28px 72px; }
 
 .santa-card {
   --santa-name: var(--santa-red);
@@ -4413,13 +4415,30 @@ button.meal-chip { cursor: pointer; }
 .santa-mitten--left { left: -34px; transform: rotate(14deg); }
 .santa-mitten--right { right: -34px; transform: scaleX(-1) rotate(14deg); }
 
-.wishlist-placeholder { padding: var(--spacing-xl, 48px) var(--spacing-lg); }
 
 @media (max-width: 640px) {
   .santas-list__title { font-size: 1.8rem; }
-  .santas-list__grid { grid-template-columns: 1fr; gap: 64px; padding: 0 26px 64px; }
+  .santas-list__grid { grid-template-columns: 1fr; }
+  .santas-list__grid--mittens { gap: 64px; padding: 0 26px 64px; }
   .santa-mitten { width: 64px; bottom: -58px; }
   .santa-mitten--left { left: -28px; }
   .santa-mitten--right { right: -28px; }
   .topbar__xmas-art { height: calc(var(--header-height) - 14px); }
 }
+
+/* Wishlist cards (Santa paper, no mittens) */
+.santa-card__actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; }
+.wishlist-card__owner { display: flex; justify-content: center; margin-bottom: 4px; }
+.wishlist-card__add { justify-content: center; margin-top: 10px; }
+.wishlist-item { align-items: center; }
+.wishlist-item .drag-handle { margin-right: 0; }
+.wishlist-item__check { margin: 0; flex-shrink: 0; accent-color: var(--santa-red); }
+.wishlist-item__link { display: inline-flex; margin-left: 4px; color: var(--santa-blue); vertical-align: middle; }
+.wishlist-item__link svg { max-width: none; }
+.wishlist-item__by { margin-left: 4px; font-family: var(--font-family, inherit); font-size: 0.72rem; color: var(--santa-ink-soft); }
+.wishlist-item--purchased .wishlist-item__text { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--santa-ink-soft); }
+.wishlist-item__actions { display: inline-flex; gap: 0; flex-shrink: 0; opacity: 0.55; }
+.wishlist-item:hover .wishlist-item__actions,
+.wishlist-item:focus-within .wishlist-item__actions { opacity: 1; }
+.santa-card__paper .icon-btn { color: var(--santa-ink-soft); }
+.santa-card__paper .icon-btn:hover { color: var(--santa-ink); }
