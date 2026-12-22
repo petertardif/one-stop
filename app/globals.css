@@ -4442,3 +4442,5 @@ button.meal-chip { cursor: pointer; }
 .wishlist-item:focus-within .wishlist-item__actions { opacity: 1; }
 .santa-card__paper .icon-btn { color: var(--santa-ink-soft); }
 .santa-card__paper .icon-btn:hover { color: var(--santa-ink); }
+.car-vin-status { margin: -6px 0 0; font-size: 0.78rem; color: var(--text-secondary); }
+.car-photo-field__caption { margin: 4px 0 0; font-size: 0.72rem; color: var(--text-muted); }

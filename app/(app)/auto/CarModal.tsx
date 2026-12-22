@@ -1,12 +1,14 @@
 'use client'
 
-import { RefObject, useEffect, useState } from 'react'
+import { RefObject, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { RecordModal, ModalField } from '@/components/RecordModal'
 import { Car, CarInput, carPhotoUrl } from '@/lib/cars'
 import { formatMoneyCents } from '@/lib/format'
-import { PhotoUpload, resizePhoto, useSaveCar } from './useCars'
+import { PhotoUpload, resizePhoto, useDecodeVin, useSaveCar } from './useCars'
+
+const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/
 
 type TextKey = Exclude<keyof CarInput, 'year' | 'purchase_price' | 'mileage'>
 type FormState = Record<TextKey | 'year' | 'purchase_price' | 'mileage', string>
@@ -18,7 +20,6 @@ const FIELDS: { key: keyof FormState; label: string; full?: boolean; type?: stri
   { key: 'model', label: 'Model' },
   { key: 'trim', label: 'Trim' },
   { key: 'color', label: 'Color' },
-  { key: 'vin', label: 'VIN' },
   { key: 'license_plate', label: 'License plate' },
   { key: 'plate_state', label: 'Plate state' },
   { key: 'tire_size', label: 'Tire size', placeholder: 'e.g. 235/65R18' },
@@ -64,10 +65,14 @@ export function CarModal({ dialogRef, car, openKey }: {
   const [form, setForm] = useState<FormState>(() => toForm(car))
   const [photo, setPhoto] = useState<PhotoUpload | null | undefined>(undefined)
   const [photoError, setPhotoError] = useState<string | null>(null)
+  const [isStock, setIsStock] = useState(false)
   const save = useSaveCar(() => dialogRef.current?.close())
+  const decode = useDecodeVin()
+  const lastVin = useRef<string>('')
 
   useEffect(() => {
-    setForm(toForm(car)); setPhoto(undefined); setPhotoError(null); save.reset()
+    setForm(toForm(car)); setPhoto(undefined); setPhotoError(null); setIsStock(false); save.reset(); decode.reset()
+    lastVin.current = car?.vin?.toUpperCase() ?? ''
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey])
 
@@ -78,7 +83,33 @@ export function CarModal({ dialogRef, car, openKey }: {
   const pick = async (file: File | undefined) => {
     if (!file) return
     setPhotoError(null)
-    try { setPhoto(await resizePhoto(file)) } catch { setPhotoError('Could not read that image') }
+    try { setPhoto(await resizePhoto(file)); setIsStock(false) } catch { setPhotoError('Could not read that image') }
+  }
+
+  // Auto-decode once a full VIN is typed: overwrite year/make/model/trim; fill the
+  // name and notes only when blank; use the stock photo only if no photo exists or
+  // was chosen (a stock photo may be replaced by a newer stock photo).
+  const onVin = (raw: string) => {
+    const vin = raw.toUpperCase().replace(/\s/g, '')
+    setForm((f) => ({ ...f, vin }))
+    if (!VIN_RE.test(vin) || vin === lastVin.current) return
+    lastVin.current = vin
+    decode.mutate(vin, {
+      onSuccess: (d) => {
+        setForm((f) => ({
+          ...f,
+          year: d.year != null ? String(d.year) : f.year,
+          make: d.make ?? f.make,
+          model: d.model ?? f.model,
+          trim: d.trim ?? f.trim,
+          name: f.name.trim() ? f.name : [d.make, d.model].filter(Boolean).join(' '),
+          notes: f.notes.trim() ? f.notes : d.specs ?? '',
+        }))
+        const canUseStock = (photo === undefined && !car?.has_photo) || isStock
+        if (d.photo && canUseStock) { setPhoto(d.photo); setIsStock(true) }
+      },
+      onError: () => { lastVin.current = '' },
+    })
   }
 
   return (
@@ -89,6 +120,15 @@ export function CarModal({ dialogRef, car, openKey }: {
       saving={save.isPending}
       canSave={form.name.trim() !== ''}
     >
+      <ModalField label="VIN (auto-fills the car)" full>
+        <input value={form.vin} maxLength={17} autoFocus placeholder="17-character VIN" spellCheck={false}
+          onChange={(e) => onVin(e.target.value)} />
+      </ModalField>
+      {(decode.isPending || decode.isSuccess || decode.isError) && (
+        <p className={`record-field--full car-vin-status${decode.isError ? ' negative' : ''}`}>
+          {decode.isPending ? 'Decoding VIN…' : decode.isError ? decode.error.message : 'Filled from VIN ✓'}
+        </p>
+      )}
       <div className="record-field record-field--full car-photo-field">
         <span>Photo</span>
         <div className="car-photo-field__row">
@@ -100,11 +140,12 @@ export function CarModal({ dialogRef, car, openKey }: {
             <input type="file" accept="image/*" onChange={(e) => pick(e.target.files?.[0])} />
           </label>
           {preview && (
-            <button type="button" className="btn-secondary btn-sm" onClick={() => setPhoto(null)}>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => { setPhoto(null); setIsStock(false) }}>
               <Trash2 size={14} /> Remove
             </button>
           )}
         </div>
+        {isStock && photo && <p className="car-photo-field__caption">Stock photo from Wikipedia — replace it anytime.</p>}
         {photoError && <p className="negative">{photoError}</p>}
       </div>
       {FIELDS.map(({ key, label, full, type, placeholder }) => (

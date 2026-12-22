@@ -33,7 +33,24 @@ export function useCar(id: string) {
   })
 }
 
-export interface PhotoUpload { mime: 'image/jpeg'; data: string }
+export interface PhotoUpload { mime: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }
+
+export interface DecodedVin {
+  year: number | null
+  make: string
+  model: string | null
+  trim: string | null
+  specs: string | null
+  photo: PhotoUpload | null
+}
+
+/** NHTSA VIN decode + Wikipedia stock photo (server-side). */
+export function useDecodeVin() {
+  return useMutation({
+    mutationFn: async (vin: string) =>
+      json<DecodedVin>(await fetch(`/api/cars/decode-vin?vin=${encodeURIComponent(vin)}`), "Couldn't decode that VIN"),
+  })
+}
 
 /** Save a car (create or update), then upload/remove its photo if that changed. */
 export function useSaveCar(onDone: () => void) {
