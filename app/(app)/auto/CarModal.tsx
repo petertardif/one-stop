@@ -2,11 +2,12 @@
 
 import { RefObject, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { ImagePlus, Trash2 } from 'lucide-react'
+import { Crop, ImagePlus, Trash2 } from 'lucide-react'
 import { RecordModal, ModalField } from '@/components/RecordModal'
 import { Car, CarInput, carPhotoUrl } from '@/lib/cars'
 import { formatMoneyCents } from '@/lib/format'
-import { PhotoUpload, resizePhoto, useDecodeVin, useSaveCar } from './useCars'
+import { PhotoUpload, useDecodeVin, useSaveCar } from './useCars'
+import { PhotoCropper } from './PhotoCropper'
 
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/
 
@@ -66,12 +67,14 @@ export function CarModal({ dialogRef, car, openKey }: {
   const [photo, setPhoto] = useState<PhotoUpload | null | undefined>(undefined)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [isStock, setIsStock] = useState(false)
+  /** Image being framed in the cropper (object/data URL), plus whether it's the stock photo. */
+  const [crop, setCrop] = useState<{ src: string; stock: boolean } | null>(null)
   const save = useSaveCar(() => dialogRef.current?.close())
   const decode = useDecodeVin()
   const lastVin = useRef<string>('')
 
   useEffect(() => {
-    setForm(toForm(car)); setPhoto(undefined); setPhotoError(null); setIsStock(false); save.reset(); decode.reset()
+    setForm(toForm(car)); setPhoto(undefined); setPhotoError(null); setIsStock(false); closeCrop(); save.reset(); decode.reset()
     lastVin.current = car?.vin?.toUpperCase() ?? ''
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey])
@@ -80,10 +83,16 @@ export function CarModal({ dialogRef, car, openKey }: {
     ? `data:${photo.mime};base64,${photo.data}`
     : photo === undefined && car?.has_photo ? carPhotoUrl(car) : null
 
-  const pick = async (file: File | undefined) => {
+  function closeCrop() {
+    setCrop((c) => { if (c?.src.startsWith('blob:')) URL.revokeObjectURL(c.src); return null })
+  }
+
+  // Every new photo goes through the 16:10 cropper so it fills the card exactly.
+  const pick = (file: File | undefined) => {
     if (!file) return
     setPhotoError(null)
-    try { setPhoto(await resizePhoto(file)); setIsStock(false) } catch { setPhotoError('Could not read that image') }
+    closeCrop()
+    setCrop({ src: URL.createObjectURL(file), stock: false })
   }
 
   // Auto-decode once a full VIN is typed: overwrite year/make/model/trim; fill the
@@ -106,7 +115,7 @@ export function CarModal({ dialogRef, car, openKey }: {
           notes: f.notes.trim() ? f.notes : d.specs ?? '',
         }))
         const canUseStock = (photo === undefined && !car?.has_photo) || isStock
-        if (d.photo && canUseStock) { setPhoto(d.photo); setIsStock(true) }
+        if (d.photo && canUseStock) setCrop({ src: `data:${d.photo.mime};base64,${d.photo.data}`, stock: true })
       },
       onError: () => { lastVin.current = '' },
     })
@@ -131,20 +140,31 @@ export function CarModal({ dialogRef, car, openKey }: {
       )}
       <div className="record-field record-field--full car-photo-field">
         <span>Photo</span>
-        <div className="car-photo-field__row">
-          {preview && (
-            <Image src={preview} alt="" width={160} height={100} unoptimized className="car-photo-field__preview" />
-          )}
-          <label className="btn-secondary btn-sm car-photo-field__pick">
-            <ImagePlus size={14} /> {preview ? 'Replace photo' : 'Upload photo'}
-            <input type="file" accept="image/*" onChange={(e) => pick(e.target.files?.[0])} />
-          </label>
-          {preview && (
-            <button type="button" className="btn-secondary btn-sm" onClick={() => { setPhoto(null); setIsStock(false) }}>
-              <Trash2 size={14} /> Remove
-            </button>
-          )}
-        </div>
+        {crop ? (
+          <PhotoCropper src={crop.src}
+            onCancel={closeCrop}
+            onDone={(p) => { setPhoto(p); setIsStock(crop.stock); closeCrop() }} />
+        ) : (
+          <div className="car-photo-field__row">
+            {preview && (
+              <Image src={preview} alt="" width={160} height={100} unoptimized className="car-photo-field__preview" />
+            )}
+            <label className="btn-secondary btn-sm car-photo-field__pick">
+              <ImagePlus size={14} /> {preview ? 'Replace photo' : 'Upload photo'}
+              <input type="file" accept="image/*" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+            </label>
+            {preview && (
+              <button type="button" className="btn-secondary btn-sm" onClick={() => setCrop({ src: preview, stock: isStock })}>
+                <Crop size={14} /> Adjust
+              </button>
+            )}
+            {preview && (
+              <button type="button" className="btn-secondary btn-sm" onClick={() => { setPhoto(null); setIsStock(false) }}>
+                <Trash2 size={14} /> Remove
+              </button>
+            )}
+          </div>
+        )}
         {isStock && photo && <p className="car-photo-field__caption">Stock photo from Wikipedia — replace it anytime.</p>}
         {photoError && <p className="negative">{photoError}</p>}
       </div>

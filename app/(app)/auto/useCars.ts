@@ -97,22 +97,3 @@ export function useArchiveCar() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['cars'] }),
   })
 }
-
-/** Downscale a picked image to ≤1200px JPEG and return it base64-encoded. */
-export async function resizePhoto(file: File): Promise<PhotoUpload> {
-  const url = URL.createObjectURL(file)
-  try {
-    const img = new window.Image()
-    img.src = url
-    await img.decode()
-    const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(img.naturalWidth * scale)
-    canvas.height = Math.round(img.naturalHeight * scale)
-    canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-    return { mime: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) }
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
